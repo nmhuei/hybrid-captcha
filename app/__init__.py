@@ -1,0 +1,1 @@
+"""Hybrid CAPTCHA application package."""

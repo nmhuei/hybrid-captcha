@@ -1,0 +1,232 @@
+{
+  "algorithm": "argon2id",
+  "argon2_version": 19,
+  "parallelism": 1,
+  "hash_len": 32,
+  "vectors": [
+    {
+      "name": "k6_exact_pass",
+      "spec": {
+        "id": "vec-ch-001",
+        "salt": "000102030405060708090a0b0c0d0e0f",
+        "difficulty": 6,
+        "mem_kb": 1024,
+        "time_cost": 1
+      },
+      "nonce": "199",
+      "digest_hex": "024f7641726204b507db74251178efe1aa49128c245c59dae309a1f3b593a1ab",
+      "leading_zero_bits": 6,
+      "expected": true
+    },
+    {
+      "name": "k6_exact_fail",
+      "spec": {
+        "id": "vec-ch-001",
+        "salt": "000102030405060708090a0b0c0d0e0f",
+        "difficulty": 6,
+        "mem_kb": 1024,
+        "time_cost": 1
+      },
+      "nonce": "51",
+      "digest_hex": "055928f0573b5608654cf71e1ba8956f85799301496382a4e5eab5f0b4b5f1d1",
+      "leading_zero_bits": 5,
+      "expected": false
+    },
+    {
+      "name": "k7_exact_pass",
+      "spec": {
+        "id": "vec-ch-001",
+        "salt": "000102030405060708090a0b0c0d0e0f",
+        "difficulty": 7,
+        "mem_kb": 1024,
+        "time_cost": 1
+      },
+      "nonce": "123",
+      "digest_hex": "01f2f9dc299e667255cb11ef8215c8be93ab03c463defff92588987fdf884101",
+      "leading_zero_bits": 7,
+      "expected": true
+    },
+    {
+      "name": "k7_exact_fail",
+      "spec": {
+        "id": "vec-ch-001",
+        "salt": "000102030405060708090a0b0c0d0e0f",
+        "difficulty": 7,
+        "mem_kb": 1024,
+        "time_cost": 1
+      },
+      "nonce": "199",
+      "digest_hex": "024f7641726204b507db74251178efe1aa49128c245c59dae309a1f3b593a1ab",
+      "leading_zero_bits": 6,
+      "expected": false
+    },
+    {
+      "name": "k8_exact_pass",
+      "spec": {
+        "id": "vec-ch-001",
+        "salt": "000102030405060708090a0b0c0d0e0f",
+        "difficulty": 8,
+        "mem_kb": 1024,
+        "time_cost": 1
+      },
+      "nonce": "497",
+      "digest_hex": "00fcc987e09d799090098f49a413d4114999963f8f8dc0ae9c4e4aa4cd522916",
+      "leading_zero_bits": 8,
+      "expected": true
+    },
+    {
+      "name": "k8_exact_fail",
+      "spec": {
+        "id": "vec-ch-001",
+        "salt": "000102030405060708090a0b0c0d0e0f",
+        "difficulty": 8,
+        "mem_kb": 1024,
+        "time_cost": 1
+      },
+      "nonce": "123",
+      "digest_hex": "01f2f9dc299e667255cb11ef8215c8be93ab03c463defff92588987fdf884101",
+      "leading_zero_bits": 7,
+      "expected": false
+    },
+    {
+      "name": "k9_exact_pass",
+      "spec": {
+        "id": "vec-ch-001",
+        "salt": "000102030405060708090a0b0c0d0e0f",
+        "difficulty": 9,
+        "mem_kb": 1024,
+        "time_cost": 1
+      },
+      "nonce": "545",
+      "digest_hex": "004f6b2716477a1d84a8b76b06e7f72b5e89d32508c78219a87e67ef6a50ecf6",
+      "leading_zero_bits": 9,
+      "expected": true
+    },
+    {
+      "name": "k9_exact_fail",
+      "spec": {
+        "id": "vec-ch-001",
+        "salt": "000102030405060708090a0b0c0d0e0f",
+        "difficulty": 9,
+        "mem_kb": 1024,
+        "time_cost": 1
+      },
+      "nonce": "497",
+      "digest_hex": "00fcc987e09d799090098f49a413d4114999963f8f8dc0ae9c4e4aa4cd522916",
+      "leading_zero_bits": 8,
+      "expected": false
+    },
+    {
+      "name": "k10_exact_pass",
+      "spec": {
+        "id": "vec-ch-001",
+        "salt": "000102030405060708090a0b0c0d0e0f",
+        "difficulty": 10,
+        "mem_kb": 1024,
+        "time_cost": 1
+      },
+      "nonce": "1835",
+      "digest_hex": "002806b224da257f0df74177aef87560c3d83def704709a0e8c34f55ab95e215",
+      "leading_zero_bits": 10,
+      "expected": true
+    },
+    {
+      "name": "k10_exact_fail",
+      "spec": {
+        "id": "vec-ch-001",
+        "salt": "000102030405060708090a0b0c0d0e0f",
+        "difficulty": 10,
+        "mem_kb": 1024,
+        "time_cost": 1
+      },
+      "nonce": "545",
+      "digest_hex": "004f6b2716477a1d84a8b76b06e7f72b5e89d32508c78219a87e67ef6a50ecf6",
+      "leading_zero_bits": 9,
+      "expected": false
+    },
+    {
+      "name": "k11_exact_pass",
+      "spec": {
+        "id": "vec-ch-001",
+        "salt": "000102030405060708090a0b0c0d0e0f",
+        "difficulty": 11,
+        "mem_kb": 1024,
+        "time_cost": 1
+      },
+      "nonce": "7003",
+      "digest_hex": "0016e20319b3e95ee4b87ab03cb09dd43025806a619c7f76eefd86f3c8a3f82f",
+      "leading_zero_bits": 11,
+      "expected": true
+    },
+    {
+      "name": "k11_exact_fail",
+      "spec": {
+        "id": "vec-ch-001",
+        "salt": "000102030405060708090a0b0c0d0e0f",
+        "difficulty": 11,
+        "mem_kb": 1024,
+        "time_cost": 1
+      },
+      "nonce": "1835",
+      "digest_hex": "002806b224da257f0df74177aef87560c3d83def704709a0e8c34f55ab95e215",
+      "leading_zero_bits": 10,
+      "expected": false
+    },
+    {
+      "name": "k6_strictly_exceeds",
+      "spec": {
+        "id": "vec-ch-001",
+        "salt": "000102030405060708090a0b0c0d0e0f",
+        "difficulty": 6,
+        "mem_kb": 1024,
+        "time_cost": 1
+      },
+      "nonce": "7003",
+      "digest_hex": "0016e20319b3e95ee4b87ab03cb09dd43025806a619c7f76eefd86f3c8a3f82f",
+      "leading_zero_bits": 11,
+      "expected": true
+    },
+    {
+      "name": "k6_zero_leading_bits_fail",
+      "spec": {
+        "id": "vec-ch-001",
+        "salt": "000102030405060708090a0b0c0d0e0f",
+        "difficulty": 6,
+        "mem_kb": 1024,
+        "time_cost": 1
+      },
+      "nonce": "0",
+      "digest_hex": "cdb9ab944e6b3b987dfc7d0e16e13d724ece6098e6267e132b501d1acd69f3fa",
+      "leading_zero_bits": 0,
+      "expected": false
+    },
+    {
+      "name": "utf8_challenge_id_pass",
+      "spec": {
+        "id": "vec-utf8-\u03bb-\u2713",
+        "salt": "a1b2c3d4e5f60718293a4b5c6d7e8f90",
+        "difficulty": 6,
+        "mem_kb": 1024,
+        "time_cost": 1
+      },
+      "nonce": "39",
+      "digest_hex": "02aa0886fb5fdc4e1c9a0c28eef8f0765837e748d9c29867631ede0316e52225",
+      "leading_zero_bits": 6,
+      "expected": true
+    },
+    {
+      "name": "non_canonical_leading_zero_nonce_fail",
+      "spec": {
+        "id": "vec-ch-001",
+        "salt": "000102030405060708090a0b0c0d0e0f",
+        "difficulty": 6,
+        "mem_kb": 1024,
+        "time_cost": 1
+      },
+      "nonce": "0199",
+      "digest_hex": "4059ed170e57ea8fadc642bdddd01add06e12f42defede685c14931b5cbf413a",
+      "leading_zero_bits": 1,
+      "expected": false
+    }
+  ]
+}

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <main class="main-container main-container-centered">
+    <section class="card" aria-labelledby="login-heading">
+      <h1 id="login-heading">Sign in</h1>
+
+      <form id="demo-login-form" action="/submit" method="post" novalidate>
+        <div class="field">
+          <label for="username">Username</label>
+          <input id="username" name="username" type="text" autocomplete="username" placeholder="Username" required>
+        </div>
+
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Password" required>
+        </div>
+
+        <div class="field">
+          <span id="captcha-label" class="sr-only">Verification</span>
+          <div class="captcha-widget" id="hybrid-captcha-widget" aria-labelledby="captcha-label"></div>
+        </div>
+
+        <button type="submit" id="login-submit-btn" class="btn-primary">Sign in</button>
+      </form>
+
+      <div id="login-result" class="form-result" role="status" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <script src="/static/captcha.js"></script>
+  <script>
+    (function () {
+      var form = document.getElementById("demo-login-form");
+      var resultBox = document.getElementById("login-result");
+      var submitBtn = document.getElementById("login-submit-btn");
+      var widgetEl = document.getElementById("hybrid-captcha-widget");
+
+      function showResult(ok, message) {
+        resultBox.textContent = message;
+        resultBox.className = "form-result is-visible " + (ok ? "is-success" : "is-error");
+      }
+
+      form.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        var username = document.getElementById("username").value.trim();
+        var password = document.getElementById("password").value;
+        var token = window.HybridCaptcha ? window.HybridCaptcha.getResponse(widgetEl) : "";
+
+        if (!username || !password) {
+          showResult(false, "Please enter your username and password.");
+          return;
+        }
+        if (!token) {
+          showResult(false, "Please complete the verification.");
+          return;
+        }
+
+        submitBtn.disabled = true;
+        try {
+          var res = await fetch("/submit", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "same-origin",
+            body: JSON.stringify({
+              username: username,
+              password: password,
+              captcha_token: token
+            })
+          });
+          var body = {};
+          try {
+            body = await res.json();
+          } catch (_err) {}
+
+          if (res.ok && body.ok === true) {
+            showResult(true, "Signed in.");
+          } else {
+            var reason = body.reason || ("HTTP " + res.status);
+            showResult(false, "Unable to sign in: " + reason);
+            if (window.HybridCaptcha && typeof window.HybridCaptcha.clearToken === "function") {
+              window.HybridCaptcha.clearToken(widgetEl);
+            }
+          }
+        } catch (_err) {
+          showResult(false, "Network error. Please try again.");
+        } finally {
+          submitBtn.disabled = false;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

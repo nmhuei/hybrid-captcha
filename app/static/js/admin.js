@@ -1,0 +1,218 @@
+/* Hybrid CAPTCHA Admin Mode Selector (ARCHITECTURE.md §3.2 & §7, D3, D5) */
+
+"use strict";
+
+(function () {
+  var loginCard = document.getElementById("admin-login-card");
+  var dashboard = document.getElementById("admin-dashboard");
+  var loginForm = document.getElementById("admin-login-form");
+  var pinInput = document.getElementById("admin-pin");
+  var loginBtn = document.getElementById("admin-login-btn");
+  var loginResult = document.getElementById("admin-login-result");
+
+  var configForm = document.getElementById("admin-config-form");
+  var presetOptions = document.getElementById("preset-options");
+  var saveBtn = document.getElementById("admin-save-btn");
+  var configResult = document.getElementById("admin-config-result");
+  var logoutBtn = document.getElementById("admin-logout-btn");
+
+  var lockoutTimer = null;
+
+  function showMessage(el, ok, msg) {
+    if (!msg) {
+      el.textContent = "";
+      el.className = "form-result";
+      return;
+    }
+    el.textContent = msg;
+    el.className = "form-result is-visible " + (ok ? "is-success" : "is-error");
+  }
+
+  function stopLockoutTimer() {
+    if (lockoutTimer !== null) {
+      clearInterval(lockoutTimer);
+      lockoutTimer = null;
+    }
+  }
+
+  function showLoginGate(message) {
+    loginCard.hidden = false;
+    dashboard.hidden = true;
+    showMessage(configResult, true, "");
+    if (message) {
+      showMessage(loginResult, false, message);
+    } else {
+      showMessage(loginResult, true, "");
+    }
+  }
+
+  function showDashboard() {
+    stopLockoutTimer();
+    loginBtn.disabled = false;
+    loginCard.hidden = true;
+    dashboard.hidden = false;
+    showMessage(loginResult, true, "");
+  }
+
+  function startLockoutCountdown(retryAfterSec) {
+    stopLockoutTimer();
+    var remaining = Math.max(1, Math.ceil(Number(retryAfterSec) || 1));
+    loginBtn.disabled = true;
+
+    function tick() {
+      if (remaining <= 0) {
+        stopLockoutTimer();
+        loginBtn.disabled = false;
+        showMessage(loginResult, true, "");
+        return;
+      }
+      showMessage(loginResult, false, "Too many failed PIN attempts. Try again in " + remaining + "s.");
+      remaining -= 1;
+    }
+
+    tick();
+    lockoutTimer = setInterval(tick, 1000);
+  }
+
+  function renderPresetOptions(supported, activePreset) {
+    var list = Array.isArray(supported) && supported.length > 0
+      ? supported
+      : ["Easy", "Medium", "Hard", "Adaptive"];
+    presetOptions.innerHTML = "";
+    for (var i = 0; i < list.length; i++) {
+      var name = String(list[i]);
+      var label = document.createElement("label");
+      label.className = "preset-option";
+
+      var radio = document.createElement("input");
+      radio.type = "radio";
+      radio.name = "preset";
+      radio.value = name;
+      radio.checked = name === activePreset;
+
+      var span = document.createElement("span");
+      span.textContent = name;
+
+      label.appendChild(radio);
+      label.appendChild(span);
+      presetOptions.appendChild(label);
+    }
+  }
+
+  async function loadConfig() {
+    var cfgRes = await fetch("/admin/config", { credentials: "same-origin" });
+    if (cfgRes.status === 401 || cfgRes.status === 403) {
+      showLoginGate("");
+      return false;
+    }
+    if (!cfgRes.ok) {
+      showDashboard();
+      showMessage(configResult, false, "Failed to load admin configuration (HTTP " + cfgRes.status + ").");
+      return false;
+    }
+
+    var cfg = await cfgRes.json();
+    showDashboard();
+    var currentPreset = cfg.preset || cfg.current_preset || "Easy";
+    var supported = cfg.supported_presets || cfg.supported_modes || cfg.presets;
+    renderPresetOptions(supported, currentPreset);
+    return true;
+  }
+
+  loginForm.addEventListener("submit", async function (ev) {
+    ev.preventDefault();
+    var pin = pinInput.value;
+    if (!pin) {
+      showMessage(loginResult, false, "Please enter the administrator PIN.");
+      return;
+    }
+
+    loginBtn.disabled = true;
+    try {
+      var res = await fetch("/admin/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ pin: pin }),
+      });
+      pinInput.value = "";
+
+      var body = {};
+      try {
+        body = await res.json();
+      } catch (_err) {}
+
+      if (res.status === 429) {
+        startLockoutCountdown(body.retry_after || 1);
+        return;
+      }
+
+      if (res.ok && body.ok === true) {
+        await loadConfig();
+        return;
+      }
+
+      loginBtn.disabled = false;
+      showMessage(loginResult, false, body.reason || "Invalid administrator PIN.");
+    } catch (_err) {
+      loginBtn.disabled = false;
+      showMessage(loginResult, false, "Network error during admin sign-in.");
+    }
+  });
+
+  configForm.addEventListener("submit", async function (ev) {
+    ev.preventDefault();
+    var checked = configForm.querySelector('input[name="preset"]:checked');
+    if (!checked) {
+      showMessage(configResult, false, "Please select a mode.");
+      return;
+    }
+
+    saveBtn.disabled = true;
+    try {
+      var res = await fetch("/admin/config", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ preset: checked.value }),
+      });
+
+      if (res.status === 401 || res.status === 403) {
+        showLoginGate("Admin session expired. Please sign in again.");
+        return;
+      }
+
+      var body = {};
+      try {
+        body = await res.json();
+      } catch (_err) {}
+
+      if (res.ok) {
+        var saved = body.preset || checked.value;
+        showMessage(configResult, true, "Active mode saved: " + saved);
+      } else {
+        showMessage(configResult, false, body.reason || ("Failed to save mode (HTTP " + res.status + ")."));
+      }
+    } catch (_err) {
+      showMessage(configResult, false, "Network error while saving mode.");
+    } finally {
+      saveBtn.disabled = false;
+    }
+  });
+
+  logoutBtn.addEventListener("click", async function () {
+    try {
+      await fetch("/admin/session", {
+        method: "DELETE",
+        credentials: "same-origin",
+      });
+    } catch (_err) {}
+    showLoginGate("Signed out.");
+  });
+
+  document.addEventListener("DOMContentLoaded", function () {
+    loadConfig().catch(function () {
+      showLoginGate("");
+    });
+  });
+})();

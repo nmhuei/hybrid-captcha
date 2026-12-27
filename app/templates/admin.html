@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <span class="brand">Admin</span>
+      <nav class="nav-links" aria-label="Navigation">
+        <a href="/">Sign in</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-container main-container-wide">
+    <section id="admin-login-card" class="card" aria-labelledby="admin-login-heading">
+      <h1 id="admin-login-heading">Admin</h1>
+
+      <form id="admin-login-form" novalidate>
+        <div class="field">
+          <label for="admin-pin">PIN</label>
+          <input id="admin-pin" name="pin" type="password" autocomplete="off" required>
+        </div>
+        <button type="submit" id="admin-login-btn" class="btn-primary btn-compact">Sign in</button>
+      </form>
+
+      <div id="admin-login-result" class="form-result" role="status" aria-live="polite"></div>
+    </section>
+
+    <section id="admin-dashboard" class="admin-panel" hidden aria-labelledby="admin-panel-heading">
+      <div class="admin-section">
+        <div class="admin-top-bar">
+          <h1 id="admin-panel-heading">Difficulty</h1>
+          <button type="button" id="admin-logout-btn" class="hc-btn">Log out</button>
+        </div>
+
+        <form id="admin-config-form" class="admin-mode-bar" aria-label="Difficulty">
+          <div id="preset-options" class="preset-options" role="radiogroup" aria-label="Difficulty">
+            <label class="preset-option">
+              <input type="radio" name="preset" value="Easy">
+              <span>Easy</span>
+            </label>
+            <label class="preset-option">
+              <input type="radio" name="preset" value="Medium">
+              <span>Medium</span>
+            </label>
+            <label class="preset-option">
+              <input type="radio" name="preset" value="Hard">
+              <span>Hard</span>
+            </label>
+            <label class="preset-option">
+              <input type="radio" name="preset" value="Adaptive">
+              <span>Adaptive</span>
+            </label>
+          </div>
+          <button type="submit" id="admin-save-btn" class="btn-primary btn-compact">Save</button>
+        </form>
+
+        <div id="admin-config-result" class="form-result" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/js/admin.js"></script>
+</body>
+</html>
