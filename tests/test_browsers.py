@@ -111,10 +111,10 @@ def _solve_home_mouse(page, base_url: str, db_path: Path) -> None:
     page.fill("#username", "browser-demo")
     page.fill("#password", "browser-pass")
     page.click("#login-submit-btn")
-    page.wait_for_function(
-        "() => document.querySelector('#login-result')?.classList.contains('is-success')",
-        timeout=10_000,
-    )
+    page.wait_for_url("**/welcome", timeout=10_000)
+    assert "welcome to try my captcha website" in page.locator("#welcome-heading").inner_text().lower()
+    page.click("#logout-btn")
+    page.wait_for_url(f"{base_url}/", timeout=10_000)
 
 
 def _solve_home_keyboard(page, base_url: str, db_path: Path) -> None:
@@ -145,10 +145,10 @@ def _solve_home_keyboard(page, base_url: str, db_path: Path) -> None:
     page.fill("#username", "kbd-demo")
     page.fill("#password", "kbd-pass")
     page.click("#login-submit-btn")
-    page.wait_for_function(
-        "() => document.querySelector('#login-result')?.classList.contains('is-success')",
-        timeout=10_000,
-    )
+    page.wait_for_url("**/welcome", timeout=10_000)
+    assert "welcome to try my captcha website" in page.locator("#welcome-heading").inner_text().lower()
+    page.click("#logout-btn")
+    page.wait_for_url(f"{base_url}/", timeout=10_000)
 
 
 def _exercise_admin(page, base_url: str, *, capture_screenshot: bool = False) -> None:

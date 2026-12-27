@@ -83,6 +83,13 @@ def demo_login_page(request: Request) -> HTMLResponse:
     return templates.TemplateResponse(request, "index.html")
 
 
+@router.get("/welcome", response_class=HTMLResponse)
+def welcome_page(request: Request) -> HTMLResponse:
+    """Render the post-login landing page."""
+    templates = _templates_for_request(request)
+    return templates.TemplateResponse(request, "welcome.html")
+
+
 @router.post(
     "/submit",
     response_model=SubmitResponse,

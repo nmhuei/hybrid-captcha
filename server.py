@@ -14,8 +14,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Start the Hybrid CAPTCHA backend API server.")
     parser.add_argument("--host", default=settings.server.host, help="Bind host (default from config.toml)")
     parser.add_argument("--port", type=int, default=settings.server.port, help="Bind port (default from config.toml)")
+    parser.add_argument("--access-log", action="store_true", help="Show raw Uvicorn HTTP/OPTIONS access logs")
     args = parser.parse_args()
-    uvicorn.run("app.main:app", host=args.host, port=args.port)
+    print(f"Hybrid CAPTCHA Server -> http://{args.host}:{args.port} (API docs: /docs)")
+    uvicorn.run("app.main:app", host=args.host, port=args.port, access_log=args.access_log)
 
 
 if __name__ == "__main__":

@@ -113,11 +113,13 @@ def offline_run(settings, clock, _chromium_browser) -> OfflineRunResult:
         page.fill("#username", "alice")
         page.fill("#password", "password123")
         page.click("#login-submit-btn")
-        page.wait_for_function(
-            "() => (document.getElementById('login-result')?.textContent || '').toLowerCase().includes('signed in')",
-            timeout=10_000,
+        page.wait_for_url("**/welcome", timeout=10_000)
+        form_accepted = (
+            "welcome to try my captcha website"
+            in page.locator("#welcome-heading").inner_text().lower()
         )
-        form_accepted = "signed in" in page.locator("#login-result").inner_text().lower()
+        page.click("#logout-btn")
+        page.wait_for_url(f"{base_url}/", timeout=10_000)
 
         # 2. Load /admin offline and sign in
         page.goto(f"{base_url}/admin", wait_until="networkidle")

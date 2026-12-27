@@ -119,10 +119,10 @@ def test_split_client_connects_to_separate_server_origin(_chromium_browser, sett
         page.fill("#username", "alice")
         page.fill("#password", "password123")
         page.click("#login-submit-btn")
-        page.wait_for_function(
-            "() => document.querySelector('#login-result')?.classList.contains('is-success')",
-            timeout=10_000,
-        )
+        page.wait_for_url("**/welcome", timeout=10_000)
+        assert "welcome to try my captcha website" in page.locator("#welcome-heading").inner_text().lower()
+        page.click("#logout-btn")
+        page.wait_for_url(f"{client_url}/", timeout=10_000)
 
         assert any(u.endswith("/captcha/init") for u in api_requests)
         assert any(u.endswith("/captcha/verify") for u in api_requests)

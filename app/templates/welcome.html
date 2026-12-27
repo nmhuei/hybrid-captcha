@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Welcome</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <main class="main-container main-container-wide">
+    <section class="welcome-card" aria-labelledby="welcome-heading">
+      <div class="welcome-badge">
+        <span class="welcome-dot" aria-hidden="true"></span>
+        <span>Verified</span>
+      </div>
+      <h1 id="welcome-heading" class="welcome-title">Welcome to try my CAPTCHA website.</h1>
+      <p id="welcome-user" class="welcome-user"></p>
+      <div class="welcome-actions">
+        <button type="button" id="logout-btn" class="welcome-logout-btn">Log out</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var user = "";
+      try {
+        user = sessionStorage.getItem("hc_signed_in_user") || "";
+      } catch (_err) {}
+      if (!user) {
+        window.location.replace("/");
+        return;
+      }
+      var userEl = document.getElementById("welcome-user");
+      if (userEl) {
+        userEl.textContent = "Signed in as " + user;
+      }
+      var logoutBtn = document.getElementById("logout-btn");
+      if (logoutBtn) {
+        logoutBtn.addEventListener("click", function () {
+          try {
+            sessionStorage.removeItem("hc_signed_in_user");
+          } catch (_err) {}
+          window.location.assign("/");
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

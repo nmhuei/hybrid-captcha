@@ -162,20 +162,16 @@ def test_retry_slider_timeout_rate_limit_and_form_submit(widget):
     widget.page.fill("#username", "alice")
     widget.page.fill("#password", "password123")
     widget.page.click("#login-submit-btn")
-    widget.page.wait_for_function(
-        "() => document.querySelector('#login-result')?.classList.contains('is-success')",
-        timeout=10_000,
-    )
-    assert "signed in" in widget.page.locator("#login-result").inner_text().lower()
+    widget.page.wait_for_url("**/welcome", timeout=10_000)
+    assert "welcome to try my captcha website" in widget.page.locator("#welcome-heading").inner_text().lower()
+    assert "signed in as alice" in widget.page.locator("#welcome-user").inner_text().lower()
 
-    # 3. Expired challenge triggers reset error banner
-    widget.page.locator(".hc-btn-reset").click()
+    # Log out back to / before testing expired challenge reset
+    widget.page.click("#logout-btn")
+    widget.page.wait_for_url(f"{widget.base_url}/", timeout=10_000)
+    widget.page.locator(".hc-btn-start").click()
     widget.page.wait_for_function(
-        "(oldId) => {"
-        "  const w = document.querySelector('.captcha-widget');"
-        "  return w && w.getAttribute('data-state') === 'ready' && w.getAttribute('data-challenge-id') !== oldId;"
-        "}",
-        arg=cid,
+        "() => document.querySelector('.captcha-widget')?.getAttribute('data-state') === 'ready'",
         timeout=10_000,
     )
     cid2 = widget.page.locator(".captcha-widget").get_attribute("data-challenge-id")

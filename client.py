@@ -24,6 +24,7 @@ def create_client_app(
     templates_dir = resolved.base_dir / "app" / "templates"
     index_html = (templates_dir / "index.html").read_text(encoding="utf-8")
     admin_html = (templates_dir / "admin.html").read_text(encoding="utf-8")
+    welcome_html = (templates_dir / "welcome.html").read_text(encoding="utf-8")
 
     explicit_api = (
         api_url
@@ -40,6 +41,14 @@ def create_client_app(
     @client_app.get("/admin", response_class=HTMLResponse)
     def client_admin() -> HTMLResponse:
         return HTMLResponse(content=admin_html)
+
+    @client_app.get("/welcome", response_class=HTMLResponse)
+    def client_welcome() -> HTMLResponse:
+        return HTMLResponse(content=welcome_html)
+
+    @client_app.get("/favicon.ico")
+    def client_favicon() -> Response:
+        return Response(status_code=204)
 
     @client_app.get("/static/js/client-config.js")
     def client_config_js() -> Response:
@@ -73,9 +82,11 @@ def main() -> None:
         default=None,
         help="Backend API base URL (e.g. http://192.168.1.104:8000). Defaults to current host + server port.",
     )
+    parser.add_argument("--access-log", action="store_true", help="Show raw static asset HTTP access logs")
     args = parser.parse_args()
     app = create_client_app(settings, api_url=args.api_url)
-    uvicorn.run(app, host=args.host, port=args.port)
+    print(f"Hybrid CAPTCHA Client -> http://{args.host}:{args.port} (Login: /, Admin: /admin)")
+    uvicorn.run(app, host=args.host, port=args.port, access_log=args.access_log)
 
 
 if __name__ == "__main__":

@@ -83,7 +83,11 @@
           } catch (_err) {}
 
           if (res.ok && body.ok === true) {
+            try {
+              sessionStorage.setItem("hc_signed_in_user", username);
+            } catch (_err) {}
             showResult(true, "Signed in.");
+            window.location.assign("/welcome");
           } else {
             var reason = body.reason || ("HTTP " + res.status);
             showResult(false, "Unable to sign in: " + reason);

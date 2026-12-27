@@ -251,3 +251,23 @@ def test_server_logs_emit_events_without_leaking_secrets(settings, clock, caplog
     assert "event=admin_logout" in log_text
     assert TEST_ADMIN_PIN not in log_text
     assert "wrong-pin" not in log_text
+
+
+def test_compact_console_formatter_renders_short_aligned_lines():
+    import logging
+    from app.routers import CompactConsoleFormatter
+
+    fmt = CompactConsoleFormatter(use_color=False)
+    samples = [
+        "event=init session=RE5EJytL challenge=8ee8786b preset=Easy pow_k=6 status=pending total_ms=39.49",
+        "event=verify session=RE5EJytL challenge=8ee8786b status=200 verified=True reason=ok attempts_left=None",
+        "event=verify session=RE5EJytL challenge=8ee8786b status=200 verified=False reason=retry_slider attempts_left=4",
+        "event=submit session=RE5EJytL accepted=True total_ms=2.79",
+        "event=rate_limit session=RE5EJytL mode=Medium retry_after=120 total_ms=0.80",
+        "event=admin_config_updated preset=Hard",
+    ]
+    for msg in samples:
+        record = logging.LogRecord("hybrid_captcha", logging.INFO, "", 0, msg, (), None)
+        line = fmt.format(record)
+        assert len(line) <= 72, f"Line too wide ({len(line)}): {line}"
+        assert "\n" not in line

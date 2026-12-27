@@ -77,6 +77,10 @@ def create_app(
     application.include_router(pages_router.router)
     application.include_router(admin_router.router)
 
+    @application.get("/favicon.ico", include_in_schema=False)
+    def favicon() -> Response:
+        return Response(status_code=204)
+
     @application.get("/static/js/client-config.js", include_in_schema=False)
     def same_origin_client_config() -> Response:
         return Response(
