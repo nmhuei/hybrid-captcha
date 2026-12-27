@@ -1,7 +1,7 @@
 # Hybrid CAPTCHA — Evidence Summary (E1–E5)
 
 ## E1 · Clean Setup & Offline Reproducibility
-- Setup, `.env` configuration, offline vendored assets (`swagger-ui-dist@5.36.0` Apache-2.0, `argon2-browser@1.18.0` MIT), `uvicorn app.main:app --host 0.0.0.0 --port 8000`, and LAN phone instructions are documented in [README.md](../README.md).
+- Setup, `.env` configuration, offline vendored assets (`swagger-ui-dist@5.36.0` Apache-2.0, `argon2-browser@1.18.0` MIT), `uvicorn app.main:app --host 0.0.0.0 --port 8000`, and LAN phone instructions are documented in [GUIDE.md](GUIDE.md).
 - Offline verification in `tests/test_release.py::test_offline_release` confirmed `/`, `/admin`, and `/docs` operate with `external_requests == []` under headless Chromium route interception.
 
 ## E2 · Requirements Mapping (R01–R10) & Visual Samples
@@ -41,7 +41,7 @@ From `.venv/bin/python -m tests.coverage_report` (`tests/fixtures/manifest.jsonl
 - **Device Real (`60` manifest cases):** `0/60` manifest cases recorded as passed (`pending=60` overall in `results.jsonl`); honest environment status below:
   - **Desktop Chromium** (`/usr/bin/chromium`, mouse + keyboard + `/admin`, `localhost` & LAN `192.168.1.104`): **PASS** via `tests/test_browsers.py` (`2 passed`) and `tests/test_widget.py` (`6 passed`).
   - **Desktop Firefox** (`/usr/bin/firefox` ESR): **BLOCKED** in automated Playwright (`BrowserType.launch` exits under `-juggler-pipe` because system Firefox ESR lacks Playwright's Juggler patch). Requires manual Firefox check or Playwright-patched Firefox build.
-  - **Physical Chrome Android Phone** (over LAN, touch input): **PENDING** — requires a real Android device on the same LAN following the manual verification steps in [README.md](../README.md).
+  - **Physical Chrome Android Phone** (over LAN, touch input): **PENDING** — requires a real Android device on the same LAN following the manual verification steps in [GUIDE.md](GUIDE.md).
 
 ## E4 · Server Benchmark (`tests/benchmark.py`)
 Measured with `.venv/bin/python -m tests.benchmark` (`device=server-python3.12`, `warmup=5`, `runs=30`, `time.monotonic()` on shared 30-image pool from `dataset/`):
