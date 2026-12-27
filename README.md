@@ -1,25 +1,25 @@
-# Hybrid CAPTCHA · Nhóm G5
+# Websec hybrid captcha group 5
 
-[Xem báo cáo (PDF)](docs/report.pdf)
+[Read the project report (PDF)](docs/report.pdf)
 
 <p align="center">
-  <img src="docs/screenshots/login.png" width="640" alt="Trang đăng nhập Hybrid CAPTCHA với ô xác minh người dùng">
+  <img src="docs/screenshots/login.png" width="640" alt="Hybrid CAPTCHA sign-in page with the verification checkbox">
 </p>
 
 <details>
-<summary>Xem thêm 6 ảnh demo</summary>
+<summary>View 6 more screenshots</summary>
 
-| Mức Dễ | Mức Khó |
+| Easy | Hard |
 |:---:|:---:|
-| ![Thử thách ghép hình ở mức Dễ](docs/screenshots/puzzle-easy.png) | ![Thử thách mức Khó với hai vùng khuyết giả](docs/screenshots/puzzle-hard.png) |
-| **Thử lại khi ghép sai** | **Đăng nhập thành công** |
-| ![Thông báo Try again khi đặt sai mảnh ghép](docs/screenshots/retry.png) | ![Trang chào mừng sau khi xác minh và đăng nhập](docs/screenshots/signed-in.png) |
-| **Thời gian chờ khi vượt hạn mức** | **Cài đặt độ khó** |
-| ![Biểu mẫu đăng nhập hiển thị thời gian chờ](docs/screenshots/cooldown.png) | ![Trang quản trị sau khi lưu chế độ Khó](docs/screenshots/admin.png) |
+| ![Easy slider puzzle](docs/screenshots/puzzle-easy.png) | ![Hard slider puzzle with two decoy cutouts](docs/screenshots/puzzle-hard.png) |
+| **Incorrect placement** | **Successful sign-in** |
+| ![Try again message after a misplaced piece](docs/screenshots/retry.png) | ![Welcome page after verification and sign-in](docs/screenshots/signed-in.png) |
+| **Rate limit reached** | **Difficulty settings** |
+| ![Sign-in form showing the remaining wait time](docs/screenshots/cooldown.png) | ![Admin panel with Hard mode saved](docs/screenshots/admin.png) |
 
 </details>
 
-## Cài đặt
+## Installation
 
 ```bash
 python3.12 -m venv .venv
@@ -27,14 +27,14 @@ python3.12 -m venv .venv
 cp -n .env.example .env
 ```
 
-## Chạy
+## Running the demo
 
 ```bash
-# Terminal 1: server
+# Terminal 1: API server
 .venv/bin/python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
 
-# Terminal 2: client
+# Terminal 2: web client
 .venv/bin/python client.py
 ```
 
-Mở http://localhost:3000, trang quản trị ở http://localhost:3000/admin.
+Open the [sign-in page](http://localhost:3000) or the [admin panel](http://localhost:3000/admin).
