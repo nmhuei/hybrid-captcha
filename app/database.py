@@ -8,7 +8,12 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-from app.config import RetentionConfig
+from app.config import (
+    PowConfig,
+    RetentionConfig,
+    build_default_presets,
+    get_default_mode as _get_config_default_mode,
+)
 
 SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS challenges (
@@ -119,10 +124,11 @@ def transaction(db: sqlite3.Connection) -> Iterator[sqlite3.Connection]:
 def init_db(
     db: sqlite3.Connection,
     *,
-    default_mode: str = "Easy",
+    default_mode: str | None = None,
     now: float | None = None,
 ) -> None:
     """Create the 5 schema tables, indexes, and initial admin mode if absent."""
+    resolved_mode = default_mode if default_mode is not None else _get_config_default_mode()
     ts = float(now) if now is not None else time.time()
     with transaction(db):
         for stmt in SCHEMA_SQL.strip().split(";"):
@@ -131,7 +137,7 @@ def init_db(
                 db.execute(cleaned)
         db.execute(
             "INSERT OR IGNORE INTO app_config (key, value, updated_at) VALUES (?, ?, ?)",
-            ("preset", default_mode, ts),
+            ("preset", resolved_mode, ts),
         )
 
 
@@ -217,8 +223,10 @@ def seed_linked_rows(
     """Insert one closed challenge and one linked closed token with independent closed_at times."""
     ch_closed = float(challenge_closed)
     tk_closed = float(token_closed)
-    ch_expires = ch_closed + 120.0
-    tk_expires = max(ch_closed + 300.0, tk_closed)
+    default_preset = build_default_presets()[_get_config_default_mode()]
+    default_pow = PowConfig()
+    ch_expires = ch_closed + float(default_preset.challenge_ttl_sec)
+    tk_expires = max(ch_closed + float(default_preset.token_ttl_sec), tk_closed)
 
     with transaction(db):
         db.execute(
@@ -233,15 +241,15 @@ def seed_linked_rows(
             (
                 challenge_id,
                 session_id,
-                "Easy",
+                default_preset.name,
                 120.0,
-                8,
-                "00" * 16,
-                6,
-                1024,
+                default_preset.tolerance,
+                "00" * default_pow.salt_bytes,
+                default_preset.pow_k_base,
+                default_pow.mem_kb,
                 1,
-                5,
-                300,
+                default_preset.max_attempts,
+                default_preset.token_ttl_sec,
                 "verified",
                 ch_expires,
                 ch_closed,

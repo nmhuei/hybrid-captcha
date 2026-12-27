@@ -342,7 +342,7 @@
         if (reason === "retry_pow") {
           setStateName(state, "ready");
           setInteractiveLocked(state, false);
-          setStatus(state, "Try again.", "warn");
+          setStatus(state, "Try again.", "error");
           startPowWorker(state, state.challenge, gen);
           return;
         }

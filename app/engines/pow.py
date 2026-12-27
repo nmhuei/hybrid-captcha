@@ -10,12 +10,16 @@ from typing import Any
 
 from argon2 import low_level
 
+from app.config import PowConfig
+
+_DEFAULT_POW = PowConfig()
+
 ARGON2_VERSION: int = low_level.ARGON2_VERSION  # 19 (0x13)
-DEFAULT_MEM_KB: int = 1024
-DEFAULT_TIME_COST: int = 1
-DEFAULT_PARALLELISM: int = 1
-DEFAULT_HASH_LEN: int = 32
-SALT_BYTES: int = 16
+DEFAULT_MEM_KB: int = _DEFAULT_POW.mem_kb
+DEFAULT_TIME_COST: int = _DEFAULT_POW.time_cost
+DEFAULT_PARALLELISM: int = _DEFAULT_POW.parallelism
+DEFAULT_HASH_LEN: int = _DEFAULT_POW.hash_len
+SALT_BYTES: int = _DEFAULT_POW.salt_bytes
 
 _CANONICAL_NONCE_RE = re.compile(r"^(0|[1-9][0-9]{0,31})$")
 

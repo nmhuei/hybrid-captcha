@@ -447,7 +447,7 @@ a:focus-visible,
 }
 
 .hc-status.is-error {
-  color: var(--error);
+  color: #dc2626;
   font-weight: 600;
 }
 

@@ -134,3 +134,172 @@ def test_gitignore_and_env_example():
     env_example = (BASE_DIR / ".env.example").read_text(encoding="utf-8")
     assert "ADMIN_PIN=" in env_example
     assert "SESSION_SECRET=" in env_example
+
+
+def test_custom_config_toml_overrides_all_sections_and_create_app(tmp_path):
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+
+    custom_toml = tmp_path / "custom_config.toml"
+    custom_toml.write_text(
+        """
+[app]
+default_mode = "Adaptive"
+supported_modes = ["Easy", "Medium", "Hard", "Adaptive"]
+db_path = "custom_test.db"
+dataset_dir = "dataset"
+static_dir = "app/static"
+
+[presets.Easy]
+image_width = 360
+image_height = 200
+puzzle_size = 60
+noise_percent = 1.5
+blur_radius = 0.2
+decoy_count = 0
+tolerance = 11
+challenge_ttl_sec = 150
+max_attempts = 6
+pow_k_base = 5
+pow_k_max = 8
+init_limit_per_min = 20
+cooldown_sec = 45
+token_ttl_sec = 320
+
+[presets.Medium]
+image_width = 360
+image_height = 200
+puzzle_size = 50
+noise_percent = 4.0
+blur_radius = 0.6
+decoy_count = 1
+tolerance = 6
+challenge_ttl_sec = 100
+max_attempts = 4
+pow_k_base = 7
+pow_k_max = 10
+init_limit_per_min = 12
+cooldown_sec = 90
+token_ttl_sec = 250
+
+[presets.Hard]
+image_width = 360
+image_height = 200
+puzzle_size = 40
+noise_percent = 7.0
+blur_radius = 1.2
+decoy_count = 2
+tolerance = 2
+challenge_ttl_sec = 50
+max_attempts = 2
+pow_k_base = 8
+pow_k_max = 12
+init_limit_per_min = 5
+cooldown_sec = 300
+token_ttl_sec = 160
+
+[pow]
+mem_kb = 2048
+time_cost = 2
+parallelism = 1
+hash_len = 32
+salt_bytes = 16
+
+[adaptive]
+rate_window_sec = 90
+fail_streak_reset_sec = 400
+cooldown_history_window_sec = 1200
+init_freq_brackets = [[2, 0], [5, 15], [8, 30]]
+init_freq_max_score = 45
+fail_streak_brackets = [[0, 0], [2, 12], [4, 24]]
+fail_streak_max_score = 35
+cooldown_brackets = [[0, 0], [1, 10]]
+cooldown_max_score = 20
+pow_score_step = 15
+
+[adaptive.tier_lower_bounds]
+Easy = 0
+Medium = 25
+Hard = 65
+
+[qc]
+max_retries = 4
+min_image_std = 14.0
+min_edge_energy = 9.0
+min_target_contrast = 6.0
+border_margin_px = 10
+min_target_x_offset_px = 70
+min_decoy_separation_px = 12
+max_ambiguity_similarity = 0.90
+
+[retention]
+challenge_retention_sec = 900
+token_retention_sec = 720
+rate_history_window_sec = 90
+cooldown_history_window_sec = 1200
+event_retention_sec = 86400
+cleanup_interval_sec = 30
+
+[session]
+cookie_name = "hc_custom_sess"
+
+[admin]
+session_ttl_sec = 900
+max_failed_attempts = 3
+lockout_sec = 180
+cookie_name = "hc_custom_admin"
+""".strip(),
+        encoding="utf-8",
+    )
+
+    loaded = load_settings(
+        config_file=custom_toml,
+        load_env=False,
+        db_path=tmp_path / "app.db",
+        admin_pin="custom-pin",
+        session_secret="s-widget",
+        admin_session_secret="s-admin",
+    )
+    assert loaded.default_mode == "Adaptive"
+    assert loaded.presets["Easy"].tolerance == 11
+    assert loaded.presets["Easy"].puzzle_size == 60
+    assert loaded.presets["Hard"].pow_k_max == 12
+    assert loaded.pow.mem_kb == 2048
+    assert loaded.pow.time_cost == 2
+    assert loaded.adaptive.rate_window_sec == 90
+    assert loaded.adaptive.tier_lower_bounds["Medium"] == 25
+    assert loaded.adaptive.pow_score_step == 15
+    assert loaded.qc.max_retries == 4
+    assert loaded.qc.min_image_std == 14.0
+    assert loaded.retention.challenge_retention_sec == 900
+    assert loaded.retention.cleanup_interval_sec == 30
+    assert loaded.session.cookie_name == "hc_custom_sess"
+    assert loaded.admin.cookie_name == "hc_custom_admin"
+    assert loaded.admin.session_ttl_sec == 900
+    assert loaded.admin.max_failed_attempts == 3
+    assert loaded.admin.lockout_sec == 180
+
+    # Verify create_app wires the custom settings (cookies + default mode)
+    application = create_app(loaded)
+    assert application.state.settings.presets["Easy"].tolerance == 11
+    with TestClient(application) as tc:
+        res = tc.get("/docs")
+        assert res.status_code == 200
+        assert "hc_custom_sess" in res.cookies
+
+
+def test_config_toml_contains_no_secrets():
+    import tomllib
+
+    toml_text = (BASE_DIR / "config.toml").read_text(encoding="utf-8")
+    data = tomllib.loads(toml_text)
+    assert "pin" not in data.get("admin", {})
+    assert "session_secret" not in data.get("admin", {})
+    assert "session_secret" not in data.get("session", {})
+
+    non_comment = "\n".join(
+        line for line in toml_text.splitlines() if not line.lstrip().startswith("#")
+    )
+    for secret_key in ("ADMIN_PIN", "SESSION_SECRET", "ADMIN_SESSION_SECRET", "pin =", "session_secret"):
+        assert secret_key not in non_comment

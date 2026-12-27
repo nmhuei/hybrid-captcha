@@ -34,9 +34,11 @@ python3.12 -m venv .venv
 .venv/bin/python -m pip install -r requirements-dev.txt
 ```
 
-### Local Configuration (`.env`)
+### Configuration (`config.toml` & `.env`)
 
-Copy `.env.example` to `.env` and configure a local administrator PIN and random signing secrets:
+All non-secret settings (Easy/Medium/Hard presets, Argon2id PoW parameters, adaptive scoring thresholds, QC thresholds, retention TTLs, and cookie names) live in [`config.toml`](config.toml) and are loaded via `app/config.py`.
+
+Secrets and local overrides live strictly in `.env` (never committed). Copy `.env.example` to `.env` and configure a local administrator PIN and random signing secrets:
 
 ```bash
 cp .env.example .env

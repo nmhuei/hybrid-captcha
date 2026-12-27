@@ -7,7 +7,7 @@ import math
 import sqlite3
 from dataclasses import dataclass
 
-from app.config import PresetConfig, Settings, load_settings
+from app.config import PresetConfig, Settings, get_default_mode, load_settings
 from app.database import transaction
 from app.engines.adaptive import resolve_difficulty, score
 
@@ -26,11 +26,12 @@ class Decision:
     revoked_tokens: int = 0
 
 
-def get_active_mode(db: sqlite3.Connection, default_mode: str = "Easy") -> str:
+def get_active_mode(db: sqlite3.Connection, default_mode: str | None = None) -> str:
     """Read the persisted admin mode from app_config."""
+    fallback = default_mode if default_mode is not None else get_default_mode()
     row = db.execute("SELECT value FROM app_config WHERE key = 'preset'").fetchone()
     if row is None:
-        return default_mode
+        return fallback
     return str(row["value"])
 
 
