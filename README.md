@@ -1,5 +1,7 @@
 # Hybrid CAPTCHA · Nhóm G5
 
+[Xem báo cáo (PDF)](docs/report.pdf)
+
 <p align="center">
   <img src="docs/screenshots/login.png" width="640" alt="Trang đăng nhập Hybrid CAPTCHA với ô xác minh người dùng">
 </p>
@@ -24,20 +26,6 @@ python3.12 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 cp -n .env.example .env
 ```
-
-## Cấu hình
-
-`.env` chứa thông tin bí mật, không commit:
-
-| Biến | Ý nghĩa |
-|---|---|
-| `ADMIN_PIN` | PIN vào trang `/admin`, nên từ 6 ký tự |
-| `SESSION_SECRET` | Khóa ký cookie phiên, chuỗi ngẫu nhiên |
-| `ADMIN_SESSION_SECRET` | Khóa ký cookie admin, khác khóa trên |
-
-Tạo khóa: `python3 -c "import secrets; print(secrets.token_hex(32))"`
-
-Các thông số còn lại (cổng, độ khó, giới hạn, thời hạn) nằm trong `config.toml`.
 
 ## Chạy
 
