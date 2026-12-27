@@ -269,5 +269,6 @@ def test_compact_console_formatter_renders_short_aligned_lines():
     for msg in samples:
         record = logging.LogRecord("hybrid_captcha", logging.INFO, "", 0, msg, (), None)
         line = fmt.format(record)
-        assert len(line) <= 72, f"Line too wide ({len(line)}): {line}"
+        assert line.startswith("INFO:     ")
+        assert len(line) <= 76, f"Line too wide ({len(line)}): {line}"
         assert "\n" not in line

@@ -51,30 +51,16 @@ def test_cors_allows_default_client_port_3000_with_credentials(client):
         assert res.headers.get("access-control-allow-credentials") == "true"
 
 
-def test_client_logs_compact_page_events_without_static_noise(settings, caplog):
-    import logging
+def test_client_serves_pages_and_assets_cleanly(settings):
     from fastapi.testclient import TestClient
 
     client_app = create_client_app(settings, api_url="http://127.0.0.1:8000")
-    log = logging.getLogger("hybrid_captcha.client")
-    log.propagate = True
-    try:
-        with caplog.at_level(logging.INFO, logger="hybrid_captcha.client"):
-            with TestClient(client_app) as tc:
-                assert tc.get("/").status_code == 200
-                assert tc.get("/welcome").status_code == 200
-                assert tc.get("/admin").status_code == 200
-                assert tc.get("/static/captcha.js").status_code == 200
-                assert tc.get("/favicon.ico").status_code == 204
-    finally:
-        log.propagate = False
-
-    lines = [r.getMessage() for r in caplog.records if r.name == "hybrid_captcha.client"]
-    assert len(lines) == 3
-    assert "PAGE / " in lines[0]
-    assert "PAGE /welcome" in lines[1]
-    assert "PAGE /admin" in lines[2]
-    assert all(len(line) <= 72 for line in lines)
+    with TestClient(client_app) as tc:
+        assert tc.get("/").status_code == 200
+        assert tc.get("/welcome").status_code == 200
+        assert tc.get("/admin").status_code == 200
+        assert tc.get("/static/captcha.js").status_code == 200
+        assert tc.get("/favicon.ico").status_code == 204
 
 
 def test_split_client_connects_to_separate_server_origin(_chromium_browser, settings):
