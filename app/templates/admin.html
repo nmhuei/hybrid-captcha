@@ -1,29 +1,24 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Admin</title>
-  <link rel="stylesheet" href="/static/css/style.css">
-</head>
-<body>
-  <header class="site-header">
-    <div class="header-inner">
-      <span class="brand">Admin</span>
-      <nav class="nav-links" aria-label="Navigation">
-        <a href="/">Sign in</a>
-      </nav>
-    </div>
-  </header>
+{% extends "layout.html" %}
+{% block title %}Admin{% endblock %}
+{% block page %}admin-page{% endblock %}
 
+{% block main %}
   <main class="main-container main-container-wide">
     <section id="admin-login-card" class="card" aria-labelledby="admin-login-heading">
-      <h1 id="admin-login-heading">Admin</h1>
+      <h1 id="admin-login-heading">Admin sign in</h1>
+      <p class="intro">Enter your PIN to manage puzzle difficulty.</p>
 
       <form id="admin-login-form" novalidate>
         <div class="field">
           <label for="admin-pin">PIN</label>
-          <input id="admin-pin" name="pin" type="password" autocomplete="off" required>
+          <input id="admin-pin" name="pin" type="password" autocomplete="off" maxlength="256" placeholder="Enter your PIN" required>
+          <button type="button" class="reveal" aria-label="Show PIN" aria-controls="admin-pin" hidden>
+            <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true">
+              <path d="M2 12c2-4 5-7 10-7s8 3 10 7c-2 4-5 7-10 7s-8-3-10-7z"/>
+              <circle cx="12" cy="12" r="3"/>
+              <path class="off-mark" d="M3 3l18 18"/>
+            </svg>
+          </button>
         </div>
         <button type="submit" id="admin-login-btn" class="btn-primary btn-compact">Sign in</button>
       </form>
@@ -38,6 +33,7 @@
           <button type="button" id="admin-logout-btn" class="hc-btn">Log out</button>
         </div>
 
+        <p class="intro">Choose a level for new puzzles. Adaptive adjusts the difficulty based on activity in each session.</p>
         <form id="admin-config-form" class="admin-mode-bar" aria-label="Difficulty">
           <div id="preset-options" class="preset-options" role="radiogroup" aria-label="Difficulty">
             <label class="preset-option">
@@ -64,9 +60,10 @@
       </div>
     </section>
   </main>
+{% endblock %}
 
+{% block scripts %}
   <script src="/static/js/client-config.js"></script>
   <script src="/static/js/api.js"></script>
   <script src="/static/js/admin.js"></script>
-</body>
-</html>
+{% endblock %}

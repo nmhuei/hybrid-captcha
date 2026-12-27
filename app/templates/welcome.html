@@ -1,50 +1,81 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Welcome</title>
-  <link rel="stylesheet" href="/static/css/style.css">
-</head>
-<body>
+{% extends "layout.html" %}
+{% block title %}Welcome{% endblock %}
+{% block page %}welcome-page{% endblock %}
+{% block nav_url %}/admin{% endblock %}
+{% block nav_label %}Admin{% endblock %}
+
+{% block main %}
   <main class="main-container main-container-wide">
     <section class="welcome-card" aria-labelledby="welcome-heading">
+      <img class="welcome-banner" src="/static/img/penguins-plum.jpg" alt="" width="960" height="540">
       <div class="welcome-badge">
         <span class="welcome-dot" aria-hidden="true"></span>
         <span>Verified</span>
       </div>
       <h1 id="welcome-heading" class="welcome-title">Welcome to try my CAPTCHA website.</h1>
-      <p id="welcome-user" class="welcome-user"></p>
+      <p id="welcome-user" class="welcome-user">{% if username %}Signed in as {{ username }}{% endif %}</p>
       <div class="welcome-actions">
         <button type="button" id="logout-btn" class="welcome-logout-btn">Log out</button>
       </div>
     </section>
   </main>
+{% endblock %}
 
+{% block scripts %}
+  <script src="/static/js/client-config.js"></script>
+  <script src="/static/js/api.js"></script>
   <script>
     (function () {
-      var user = "";
-      try {
-        user = sessionStorage.getItem("hc_signed_in_user") || "";
-      } catch (_err) {}
-      if (!user) {
-        window.location.replace("/");
-        return;
+      function apiUrl(path) {
+        return typeof window.hybridCaptchaApiUrl === "function"
+          ? window.hybridCaptchaApiUrl(path)
+          : path;
       }
+
+      async function drainResponse(res) {
+        try {
+          if (res && !res.bodyUsed) {
+            await res.text();
+          }
+        } catch (_err) {}
+      }
+
       var userEl = document.getElementById("welcome-user");
-      if (userEl) {
-        userEl.textContent = "Signed in as " + user;
-      }
       var logoutBtn = document.getElementById("logout-btn");
-      if (logoutBtn) {
-        logoutBtn.addEventListener("click", function () {
+
+      (async function verifySession() {
+        try {
+          var res = await fetch(apiUrl("/auth/session"), {
+            credentials: "include"
+          });
+          if (!res.ok) {
+            await drainResponse(res);
+            window.location.replace("/");
+            return;
+          }
+          var body = {};
           try {
-            sessionStorage.removeItem("hc_signed_in_user");
+            body = await res.json();
+          } catch (_err) {}
+          if (userEl && body && body.username) {
+            userEl.textContent = "Signed in as " + body.username;
+          }
+        } catch (_err) {}
+      })();
+
+      if (logoutBtn) {
+        logoutBtn.addEventListener("click", async function () {
+          logoutBtn.disabled = true;
+          try {
+            var res = await fetch(apiUrl("/logout"), {
+              method: "POST",
+              credentials: "include"
+            });
+            await drainResponse(res);
           } catch (_err) {}
           window.location.assign("/");
         });
       }
     })();
   </script>
-</body>
-</html>
+{% endblock %}

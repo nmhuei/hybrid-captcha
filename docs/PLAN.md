@@ -1,14 +1,12 @@
 # Hybrid CAPTCHA Implementation Plan
 
-> **For implementation:** Dùng `superpowers:executing-plans` nếu triển khai trong một phiên làm việc. Nếu chia người thực hiện thì có thể dùng `superpowers:subagent-driven-development`. Thực hiện theo task và đánh dấu checkbox (`- [ ]`) sau khi có kết quả kiểm thử. Đây là bản kế hoạch sẵn sàng triển khai; không cần một lượt duyệt riêng cho D1–D5.
-
 **Goal:** Xây dựng website cho phép người dùng tạo, giải và kiểm thử Hybrid CAPTCHA, kèm bằng chứng đối chiếu với bài tìm hiểu.
 
 **Architecture:** Một ứng dụng FastAPI phục vụ widget, form Demo Login và Admin cùng origin. Server quyết định độ khó, giữ đáp án và chấm cả Slider lẫn PoW. Trình duyệt chạy Web Worker song song với thao tác kéo.
 
 **Tech Stack:** Python 3.12, venv, FastAPI, Uvicorn, Pydantic, SQLite WAL qua sqlite3, Pillow, argon2-cffi, JavaScript thuần, Canvas, Argon2id WASM local. Công cụ test gồm pytest, httpx và Playwright.
 
-**Spec:** [ARCHITECTURE.md](../../../ARCHITECTURE.md) · [report.md](../../../../oh_my_report/report.md) · [pipeline.svg](../../pipeline.svg). Đường dẫn tương đối tính từ docs/superpowers/plans/. Khi đọc bản tải riêng, mở hai thư mục hybrid_captcha/ và oh_my_report/ cùng cấp.
+**Spec:** [ARCHITECTURE.md](../ARCHITECTURE.md) · [report.md](../../oh_my_report/report.md) · [pipeline.svg](pipeline.svg). Đường dẫn tương đối tính từ docs/. Khi đọc bản tải riêng, mở hai thư mục hybrid_captcha/ và oh_my_report/ cùng cấp.
 
 ## Global Constraints
 

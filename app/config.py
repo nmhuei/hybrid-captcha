@@ -200,6 +200,7 @@ class QCConfig:
     min_target_x_offset_px: int = _default_field("qc", "min_target_x_offset_px")
     min_decoy_separation_px: int = _default_field("qc", "min_decoy_separation_px")
     max_ambiguity_similarity: float = _default_field("qc", "max_ambiguity_similarity")
+    generation_rounds: int = _default_field("qc", "generation_rounds")
 
     @classmethod
     def from_data(cls, raw: dict[str, Any]) -> QCConfig:
@@ -212,6 +213,7 @@ class QCConfig:
             min_target_x_offset_px=int(raw["min_target_x_offset_px"]),
             min_decoy_separation_px=int(raw["min_decoy_separation_px"]),
             max_ambiguity_similarity=float(raw["max_ambiguity_similarity"]),
+            generation_rounds=int(raw.get("generation_rounds", _default_section("qc")["generation_rounds"])),
         )
 
 
@@ -244,6 +246,22 @@ class SessionConfig:
 
     cookie_name: str = _default_field("session", "cookie_name")
     session_secret: str = ""
+    secret_is_temporary: bool = False
+
+
+@dataclass(frozen=True)
+class UserAuthConfig:
+    """User authentication session cookie settings loaded from config.toml."""
+
+    cookie_name: str = _default_field("user_auth", "cookie_name")
+    session_ttl_sec: int = _default_field("user_auth", "session_ttl_sec")
+
+    @classmethod
+    def from_data(cls, raw: dict[str, Any]) -> UserAuthConfig:
+        return cls(
+            cookie_name=str(raw["cookie_name"]),
+            session_ttl_sec=int(raw["session_ttl_sec"]),
+        )
 
 
 @dataclass(frozen=True)
@@ -254,8 +272,10 @@ class AdminConfig:
     session_ttl_sec: int = _default_field("admin", "session_ttl_sec")
     max_failed_attempts: int = _default_field("admin", "max_failed_attempts")
     lockout_sec: int = _default_field("admin", "lockout_sec")
+    attempts_kept_sec: int = _default_field("admin", "attempts_kept_sec")
     cookie_name: str = _default_field("admin", "cookie_name")
     session_secret: str = ""
+    secret_is_temporary: bool = False
 
 
 @dataclass(frozen=True)
@@ -277,6 +297,7 @@ class ClientConfig:
     host: str = _default_field("client", "host")
     port: int = _default_field("client", "port")
     api_url: str = _default_field("client", "api_url")
+    api_timeout_sec: float = _default_field("client", "api_timeout_sec")
 
     @classmethod
     def from_data(cls, raw: dict[str, Any]) -> ClientConfig:
@@ -284,6 +305,7 @@ class ClientConfig:
             host=str(raw["host"]),
             port=int(raw["port"]),
             api_url=str(raw.get("api_url", "")),
+            api_timeout_sec=float(raw.get("api_timeout_sec", _default_section("client")["api_timeout_sec"])),
         )
 
 
@@ -324,6 +346,7 @@ class Settings:
     server: ServerConfig = field(default_factory=ServerConfig)
     client: ClientConfig = field(default_factory=ClientConfig)
     cors: CorsConfig = field(default_factory=CorsConfig)
+    user_auth: UserAuthConfig = field(default_factory=UserAuthConfig)
 
 
 def _resolve_path(raw: str | Path, base_dir: Path) -> Path:
@@ -363,7 +386,9 @@ def load_settings(
         or get_str("DEFAULT_MODE", str(app_cfg["default_mode"]))
     )
     if default_mode not in supported_modes:
-        raise ValueError(f"Unsupported DEFAULT_MODE: {default_mode!r}")
+        raise ValueError(
+            f"Unsupported DEFAULT_MODE: {default_mode!r}. Use one of: {', '.join(supported_modes)}"
+        )
 
     db_raw = overrides.get("db_path") or get_str("DB_PATH", str(app_cfg["db_path"]))
     dataset_raw = overrides.get("dataset_dir") or get_str("DATASET_DIR", str(app_cfg["dataset_dir"]))
@@ -382,6 +407,10 @@ def load_settings(
     admin_pin = str(overrides["admin_pin"]) if "admin_pin" in overrides else get_str("ADMIN_PIN", "")
 
     session_toml = toml_data["session"]
+    user_auth_toml = {
+        **_default_section("user_auth"),
+        **(toml_data.get("user_auth") or {}),
+    }
     admin_toml = toml_data["admin"]
     server_toml = toml_data.get("server") or _default_section("server")
     client_toml = toml_data.get("client") or _default_section("client")
@@ -402,18 +431,24 @@ def load_settings(
         session=SessionConfig(
             cookie_name=str(session_toml["cookie_name"]),
             session_secret=session_secret,
+            secret_is_temporary=not (overrides.get("session_secret") or get_str("SESSION_SECRET")),
         ),
         admin=AdminConfig(
             pin=admin_pin,
             session_ttl_sec=int(admin_toml["session_ttl_sec"]),
             max_failed_attempts=int(admin_toml["max_failed_attempts"]),
             lockout_sec=int(admin_toml["lockout_sec"]),
+            attempts_kept_sec=int(
+                admin_toml.get("attempts_kept_sec", _default_section("admin")["attempts_kept_sec"])
+            ),
             cookie_name=str(admin_toml["cookie_name"]),
             session_secret=admin_secret,
+            secret_is_temporary=not (overrides.get("admin_session_secret") or get_str("ADMIN_SESSION_SECRET")),
         ),
         server=overrides.get("server") or ServerConfig.from_data(server_toml),
         client=overrides.get("client") or ClientConfig.from_data(client_toml),
         cors=overrides.get("cors") or CorsConfig.from_data(cors_toml),
+        user_auth=overrides.get("user_auth") or UserAuthConfig.from_data(user_auth_toml),
     )
 
 

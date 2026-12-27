@@ -255,7 +255,7 @@ def test_server_logs_emit_events_without_leaking_secrets(settings, clock, caplog
 
 def test_compact_console_formatter_renders_short_aligned_lines():
     import logging
-    from app.routers import CompactConsoleFormatter
+    from app.logs import CompactConsoleFormatter
 
     fmt = CompactConsoleFormatter(use_color=False)
     samples = [

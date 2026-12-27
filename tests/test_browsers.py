@@ -17,7 +17,7 @@ from app.main import create_app
 from tests.conftest import CHROMIUM_EXECUTABLE, TEST_ADMIN_PIN
 
 ADMIN_SCREENSHOT = Path(
-    "/home/light/.gemini/antigravity-cli/brain/f5a21f14-a49e-49ee-8f2c-559f35ee4ac3/admin_demo.png"
+    "/tmp/hybrid_captcha_admin_demo.png"
 )
 FIREFOX_EXECUTABLE = "/usr/bin/firefox"
 

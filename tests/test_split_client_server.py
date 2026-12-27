@@ -56,9 +56,26 @@ def test_client_serves_pages_and_assets_cleanly(settings):
 
     client_app = create_client_app(settings, api_url="http://127.0.0.1:8000")
     with TestClient(client_app) as tc:
-        assert tc.get("/").status_code == 200
-        assert tc.get("/welcome").status_code == 200
-        assert tc.get("/admin").status_code == 200
+        res_index = tc.get("/")
+        assert res_index.status_code == 200
+        assert res_index.headers.get("x-frame-options") == "DENY"
+        assert res_index.headers.get("x-content-type-options") == "nosniff"
+        assert "no-store" in res_index.headers.get("cache-control", "").lower()
+
+        res_welcome = tc.get("/welcome")
+        assert res_welcome.status_code == 401
+        assert "401 unauthorized" in res_welcome.text.lower()
+        assert "welcome to try my captcha website" not in res_welcome.text.lower()
+        assert res_welcome.headers.get("x-frame-options") == "DENY"
+        assert res_welcome.headers.get("x-content-type-options") == "nosniff"
+        assert "no-store" in res_welcome.headers.get("cache-control", "").lower()
+
+        res_admin = tc.get("/admin")
+        assert res_admin.status_code == 200
+        assert res_admin.headers.get("x-frame-options") == "DENY"
+        assert res_admin.headers.get("x-content-type-options") == "nosniff"
+        assert "no-store" in res_admin.headers.get("cache-control", "").lower()
+
         assert tc.get("/static/captcha.js").status_code == 200
         assert tc.get("/favicon.ico").status_code == 204
 
@@ -139,6 +156,13 @@ def test_split_client_connects_to_separate_server_origin(_chromium_browser, sett
         assert any(u.endswith("/captcha/init") for u in api_requests)
         assert any(u.endswith("/captcha/verify") for u in api_requests)
         assert any(u.endswith("/submit") for u in api_requests)
+        assert any(u.endswith("/logout") for u in api_requests)
+
+        welcome_after_logout = page.goto(f"{client_url}/welcome", wait_until="networkidle")
+        assert welcome_after_logout is not None
+        assert welcome_after_logout.status == 401
+        assert "401 unauthorized" in page.content().lower()
+        assert "welcome to try my captcha website" not in page.content().lower()
 
         # 2. Open standalone Client /admin -> sign in, save Hard mode, log out against separate Server
         page.goto(f"{client_url}/admin", wait_until="networkidle")

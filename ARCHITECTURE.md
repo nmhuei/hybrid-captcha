@@ -289,7 +289,7 @@ Trang `/admin` và các API quản trị yêu cầu xác thực bằng PIN. Serv
 ### 7.2. Admin Session — Đã chốt
 
 - Phiên quản trị có thời hạn 30 phút, sử dụng cookie có chữ ký và thuộc tính `HttpOnly`.
-- Sau 5 lần nhập sai PIN, tạm dừng đăng nhập quản trị trong 5 phút.
+- Sau 5 lần nhập sai PIN từ cùng một địa chỉ, tạm dừng đăng nhập quản trị của địa chỉ đó trong 5 phút.
 - Khi đăng xuất, server hủy phiên quản trị.
 
 ## 8. Testing — Kiểm thử toàn bộ tổ hợp khả thi
@@ -332,12 +332,23 @@ Các điểm mở trước đây đã được chốt theo D1–D5 để đồng
 
 ```text
 hybrid_captcha/
-├── .env             # Cấu hình cục bộ, không commit
-├── .gitignore
-├── ARCHITECTURE.md  # Nguồn đặc tả chính
+├── server.py            # Chạy API server (cổng 8000)
+├── client.py            # Chạy giao diện (cổng 3000)
+├── config.toml          # Mọi thông số không bí mật
+├── .env                 # PIN và khóa bí mật, không commit
+├── app/
+│   ├── main.py          # Khởi tạo ứng dụng, middleware
+│   ├── config.py        # Đọc config.toml và .env
+│   ├── database.py      # SQLite
+│   ├── logs.py          # Log ra console
+│   ├── middleware.py    # Cookie phiên có chữ ký
+│   ├── pages.py         # Dựng trang HTML
+│   ├── security.py      # Header, origin, phiên đăng nhập
+│   ├── engines/         # slider, pow, adaptive, ratelimit, verification
+│   ├── routers/         # captcha, pages, admin
+│   ├── static/          # CSS, JS, ảnh, thư viện offline
+│   └── templates/       # layout và các trang
+├── dataset/             # 200 ảnh JPG
 ├── docs/
-│   └── pipeline.svg
-└── dataset/         # 200 ảnh JPG
+└── tests/
 ```
-
-Chưa triển khai mã nguồn. Chỉ lập cấu trúc `app/` và `tests/` khi bước thiết kế đã hoàn tất.

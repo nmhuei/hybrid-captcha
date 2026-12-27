@@ -160,6 +160,13 @@ def build_jigsaw_mask(
     return hi_mask.resize((mask_w, mask_h), Image.Resampling.LANCZOS)
 
 
+def count_images(directory: Path) -> int:
+    """Return how many usable picture files a dataset folder holds (0 if it does not exist)."""
+    if not directory.is_dir():
+        return 0
+    return sum(1 for p in directory.iterdir() if p.is_file() and p.suffix.lower() in _SUPPORTED_IMAGE_SUFFIXES)
+
+
 def _resolve_image_pool(images: Sequence[Path | str | Image.Image] | Path | str) -> list[Path | str | Image.Image]:
     if isinstance(images, (Path, str)):
         directory = Path(images)
@@ -320,12 +327,18 @@ def _apply_distortions(img: Image.Image, preset: PresetConfig, rng: random.Rando
     return out
 
 
+def _mask_border(mask: Image.Image) -> Image.Image:
+    """Return the outline of a mask, including edges that touch the bounding box."""
+    padded = ImageOps.expand(mask, border=2, fill=0)
+    eroded = padded.filter(ImageFilter.MinFilter(3)).crop((2, 2, 2 + mask.width, 2 + mask.height))
+    return ImageChops.subtract(mask, eroded)
+
+
 def _punch_gap(bg_rgba: Image.Image, x: int, y: int, mask: Image.Image) -> None:
     mw, mh = mask.size
-    overlay = Image.new("RGBA", (mw, mh), (12, 16, 24, 155))
-    eroded = mask.filter(ImageFilter.MinFilter(3))
-    border = ImageChops.subtract(mask, eroded)
-    border_img = Image.new("RGBA", (mw, mh), (255, 255, 255, 110))
+    overlay = Image.new("RGBA", (mw, mh), (28, 17, 36, 160))
+    border = _mask_border(mask)
+    border_img = Image.new("RGBA", (mw, mh), (255, 255, 255, 190))
 
     region = bg_rgba.crop((x, y, x + mw, y + mh))
     region = Image.composite(Image.alpha_composite(region, overlay), region, mask)
@@ -336,9 +349,8 @@ def _punch_gap(bg_rgba: Image.Image, x: int, y: int, mask: Image.Image) -> None:
 def _cut_piece(work_img: Image.Image, x: int, y: int, mask: Image.Image) -> Image.Image:
     mw, mh = mask.size
     patch = work_img.crop((x, y, x + mw, y + mh)).convert("RGBA")
-    eroded = mask.filter(ImageFilter.MinFilter(3))
-    border = ImageChops.subtract(mask, eroded)
-    border_img = Image.new("RGBA", (mw, mh), (255, 255, 255, 120))
+    border = _mask_border(mask)
+    border_img = Image.new("RGBA", (mw, mh), (255, 255, 255, 235))
     patch = Image.composite(Image.alpha_composite(patch, border_img), patch, border)
 
     # Zero RGB outside the mask so no surrounding scene pixels remain in transparent areas.

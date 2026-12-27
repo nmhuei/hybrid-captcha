@@ -1,0 +1,15 @@
+{% extends "layout.html" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block page %}{{ page }}{% endblock %}
+
+{% block main %}
+  <main class="main-container main-container-centered">
+    <section class="card" aria-labelledby="error-heading">
+      <h1 id="error-heading">{{ heading }}</h1>
+      <p class="subtitle">{{ message }}</p>
+      <div class="nav-links">
+        <a href="/">{{ action }}</a>
+      </div>
+    </section>
+  </main>
+{% endblock %}

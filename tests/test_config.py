@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import logging
 import re
+
+from fastapi import Request, Response
 
 from app.config import BASE_DIR, load_settings
 
@@ -95,6 +98,10 @@ def test_d1_to_d5_qc_and_retention_config(settings):
     assert settings.admin.max_failed_attempts == 5
     assert settings.admin.lockout_sec == 300
     assert settings.admin.cookie_name != settings.session.cookie_name
+
+    assert settings.user_auth.cookie_name == "hc_user_session"
+    assert settings.user_auth.session_ttl_sec == 900
+    assert settings.user_auth.cookie_name not in (settings.session.cookie_name, settings.admin.cookie_name)
 
 
 def test_offline_docs_and_openapi(client):
@@ -275,6 +282,8 @@ cookie_name = "hc_custom_admin"
     assert loaded.retention.challenge_retention_sec == 900
     assert loaded.retention.cleanup_interval_sec == 30
     assert loaded.session.cookie_name == "hc_custom_sess"
+    assert loaded.user_auth.cookie_name == "hc_user_session"
+    assert loaded.user_auth.session_ttl_sec == 900
     assert loaded.admin.cookie_name == "hc_custom_admin"
     assert loaded.admin.session_ttl_sec == 900
     assert loaded.admin.max_failed_attempts == 3
@@ -297,9 +306,159 @@ def test_config_toml_contains_no_secrets():
     assert "pin" not in data.get("admin", {})
     assert "session_secret" not in data.get("admin", {})
     assert "session_secret" not in data.get("session", {})
+    assert "session_secret" not in data.get("user_auth", {})
 
     non_comment = "\n".join(
         line for line in toml_text.splitlines() if not line.lstrip().startswith("#")
     )
     for secret_key in ("ADMIN_PIN", "SESSION_SECRET", "ADMIN_SESSION_SECRET", "pin =", "session_secret"):
         assert secret_key not in non_comment
+
+
+def test_user_auth_toml_override(tmp_path):
+    custom_toml = tmp_path / "user_auth.toml"
+    base_toml = (BASE_DIR / "config.toml").read_text(encoding="utf-8")
+    custom_toml.write_text(
+        base_toml.replace('cookie_name = "hc_user_session"', 'cookie_name = "hc_custom_user"').replace(
+            "session_ttl_sec = 900", "session_ttl_sec = 450"
+        ),
+        encoding="utf-8",
+    )
+    loaded = load_settings(config_file=custom_toml, load_env=False, db_path=tmp_path / "app.db")
+    assert loaded.user_auth.cookie_name == "hc_custom_user"
+    assert loaded.user_auth.session_ttl_sec == 450
+
+
+def test_security_utilities_and_headers():
+    from app.security import (
+        AuthSession,
+        UserAuthState,
+        apply_security_headers,
+        compute_context_hash,
+        derive_purpose_secret,
+        is_allowed_origin,
+    )
+
+    s1 = derive_purpose_secret("master-secret", "user_auth")
+    s2 = derive_purpose_secret("master-secret", "widget_session")
+    assert s1 != s2
+    assert len(s1) == 64
+
+    ctx_a = compute_context_hash("  TestAgent/1.0  ")
+    ctx_b = compute_context_hash("TestAgent/1.0")
+    ctx_empty = compute_context_hash(None)
+    assert ctx_a == ctx_b
+    assert ctx_a != ctx_empty
+    assert len(ctx_a) == 64
+
+    state = UserAuthState()
+    sid_old = state.issue("w1", "alice", ctx_a, now=100.0, ttl_sec=60)
+    sid_exp = state.issue("w2", "bob", ctx_a, now=100.0, ttl_sec=10)
+    # Re-issuing for w1 revokes sid_old and purges expired sid_exp at now=110.0
+    sid_new = state.issue("w1", "alice", ctx_a, now=110.0, ttl_sec=60)
+    assert sid_old not in state.sessions
+    assert sid_exp not in state.sessions
+    assert sid_new in state.sessions
+
+    verified = state.verify(sid_new, "w1", ctx_a, now=169.0)
+    assert isinstance(verified, AuthSession)
+    assert verified.username == "alice"
+
+    # Mismatch on widget_session_id fails closed and deletes entry
+    assert state.verify(sid_new, "w-wrong", ctx_a, now=120.0) is None
+    assert sid_new not in state.sessions
+
+    # Mismatch on context_hash fails closed and deletes entry
+    sid_ctx = state.issue("w1", "alice", ctx_a, now=200.0, ttl_sec=60)
+    assert state.verify(sid_ctx, "w1", ctx_empty, now=210.0) is None
+    assert sid_ctx not in state.sessions
+
+    # Expiry at now >= expires_at deletes entry
+    sid_ttl = state.issue("w1", "alice", ctx_a, now=300.0, ttl_sec=30)
+    assert state.verify(sid_ttl, "w1", ctx_a, now=330.0) is None
+    assert sid_ttl not in state.sessions
+
+    # Revoke
+    sid_rev = state.issue("w1", "alice", ctx_a, now=400.0, ttl_sec=30)
+    assert state.revoke(sid_rev) is True
+    assert state.revoke(sid_rev) is False
+
+    # Origin validation
+    allow_origins = ("http://localhost:3000", "http://127.0.0.1:3000")
+    allow_regex = r"^https?://([a-zA-Z0-9.-]+|localhost|\d+\.\d+\.\d+\.\d+):3000$"
+    assert not is_allowed_origin("", "localhost:8000", allow_origins, allow_regex)
+    assert not is_allowed_origin("null", "localhost:8000", allow_origins, allow_regex)
+    assert is_allowed_origin("http://localhost:8000", "localhost:8000", (), "")
+    assert is_allowed_origin("https://localhost:8000", "localhost:8000", (), "")
+    assert not is_allowed_origin("ftp://localhost:8000", "localhost:8000", (), "")
+    assert is_allowed_origin("http://localhost:3000", "localhost:8000", allow_origins, "")
+    assert is_allowed_origin("http://192.168.1.50:3000", "localhost:8000", (), allow_regex)
+    assert not is_allowed_origin("https://evil.example", "localhost:8000", allow_origins, allow_regex)
+
+    # Security headers
+    html_res = Response()
+    apply_security_headers(html_res, no_store=True, csp_mode="html")
+    assert html_res.headers["X-Content-Type-Options"] == "nosniff"
+    assert html_res.headers["X-Frame-Options"] == "DENY"
+    assert html_res.headers["Referrer-Policy"] == "no-referrer"
+    assert html_res.headers["Permissions-Policy"] == "camera=(), microphone=(), geolocation=()"
+    assert html_res.headers["Cache-Control"] == "no-store, no-cache, must-revalidate"
+    assert html_res.headers["Pragma"] == "no-cache"
+    html_csp = html_res.headers["Content-Security-Policy"]
+    for token in (
+        "'self'",
+        "'unsafe-inline'",
+        "'wasm-unsafe-eval'",
+        "img-src 'self' data: blob:",
+        "worker-src 'self' blob:",
+        "connect-src 'self' http: https:",
+        "frame-ancestors 'none'",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+    ):
+        assert token in html_csp
+
+    api_res = Response()
+    apply_security_headers(api_res, no_store=False, csp_mode="api")
+    assert api_res.headers["Content-Security-Policy"] == "default-src 'none'; frame-ancestors 'none'"
+    assert "Cache-Control" not in api_res.headers
+
+    static_res = Response()
+    apply_security_headers(static_res, no_store=False, csp_mode="static")
+    assert static_res.headers["X-Content-Type-Options"] == "nosniff"
+    assert "Content-Security-Policy" not in static_res.headers
+
+
+def test_middleware_session_cookie_state_flags_and_tamper_logging(app, client, settings, caplog):
+    from app.middleware import session_id, sign_session_id
+
+    @app.get("/__test_cookie_state")
+    def read_cookie_state(request: Request):
+        return {
+            "session_id": session_id(request),
+            "had_valid": request.state.had_valid_session_cookie,
+            "tampered": request.state.tampered_session_cookie,
+        }
+
+    # 1. Missing cookie
+    r1 = client.get("/__test_cookie_state")
+    assert r1.status_code == 200
+    assert r1.json()["had_valid"] is False
+    assert r1.json()["tampered"] is False
+
+    # 2. Valid cookie
+    r2 = client.get("/__test_cookie_state")
+    assert r2.status_code == 200
+    assert r2.json()["had_valid"] is True
+    assert r2.json()["tampered"] is False
+
+    # 3. Tampered cookie
+    bad_cookie = sign_session_id(r2.json()["session_id"], "wrong-secret")
+    client.cookies.set(settings.session.cookie_name, bad_cookie)
+    with caplog.at_level(logging.WARNING, logger="hybrid_captcha"):
+        r3 = client.get("/__test_cookie_state")
+    assert r3.status_code == 200
+    assert r3.json()["had_valid"] is False
+    assert r3.json()["tampered"] is True
+    assert any("event=tampered_cookie" in rec.getMessage() for rec in caplog.records)

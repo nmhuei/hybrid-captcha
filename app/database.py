@@ -208,6 +208,19 @@ def cleanup(
         )
         deleted += cur.rowcount
 
+        # Sessions with no request, failure or cooldown inside the longest window start from zero anyway.
+        idle_before = ts - max(cfg.cooldown_history_window_sec, cfg.rate_history_window_sec)
+        db.execute(
+            """
+            DELETE FROM rate_limit_state
+            WHERE COALESCE(json_extract(init_timestamps, '$[#-1]'), 0) < ?
+              AND COALESCE(json_extract(cooldown_timestamps, '$[#-1]'), 0) < ?
+              AND COALESCE(last_failure_at, 0) < ?
+              AND COALESCE(cooldown_until, 0) < ?
+            """,
+            (idle_before, idle_before, idle_before, idle_before),
+        )
+
     return deleted
 
 

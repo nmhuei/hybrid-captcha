@@ -24,6 +24,14 @@
       : path;
   }
 
+  async function drainResponse(res) {
+    try {
+      if (res && !res.bodyUsed) {
+        await res.text();
+      }
+    } catch (_err) {}
+  }
+
   function showMessage(el, ok, msg) {
     if (!msg) {
       el.textContent = "";
@@ -41,12 +49,13 @@
     }
   }
 
-  function showLoginGate(message) {
+  function showLoginGate(message, ok) {
     loginCard.hidden = false;
     dashboard.hidden = true;
+    loginBtn.disabled = lockoutTimer !== null;
     showMessage(configResult, true, "");
     if (message) {
-      showMessage(loginResult, false, message);
+      showMessage(loginResult, ok === true, message);
     } else {
       showMessage(loginResult, true, "");
     }
@@ -72,7 +81,7 @@
         showMessage(loginResult, true, "");
         return;
       }
-      showMessage(loginResult, false, "Too many failed PIN attempts. Try again in " + remaining + "s.");
+      showMessage(loginResult, false, "Too many failed PIN attempts. Try again in " + (remaining >= 60 ? Math.floor(remaining / 60) + ":" + String(remaining % 60).padStart(2, "0") : remaining + "s") + ".");
       remaining -= 1;
     }
 
@@ -108,10 +117,12 @@
   async function loadConfig() {
     var cfgRes = await fetch(apiUrl("/admin/config"), { credentials: "include" });
     if (cfgRes.status === 401 || cfgRes.status === 403) {
+      await drainResponse(cfgRes);
       showLoginGate("");
       return false;
     }
     if (!cfgRes.ok) {
+      await drainResponse(cfgRes);
       showDashboard();
       showMessage(configResult, false, "Failed to load admin configuration (HTTP " + cfgRes.status + ").");
       return false;
@@ -154,16 +165,29 @@
       }
 
       if (res.ok && body.ok === true) {
-        await loadConfig();
+        if (!(await loadConfig()) && dashboard.hidden) {
+          showLoginGate("Your browser did not keep the sign-in. Please allow cookies and try again.");
+        }
         return;
       }
 
       loginBtn.disabled = false;
-      showMessage(loginResult, false, body.reason || "Invalid administrator PIN.");
+      showMessage(loginResult, false, window.hybridCaptchaMessage(body.reason, "Unable to sign in. Please try again."));
+      pinInput.focus();
     } catch (_err) {
       loginBtn.disabled = false;
       showMessage(loginResult, false, "Network error during admin sign-in.");
     }
+  });
+
+  // An old message no longer applies once the PIN is edited; the lockout countdown stays.
+  pinInput.addEventListener("input", function () {
+    if (lockoutTimer === null) showMessage(loginResult, true, "");
+  });
+
+  // A saved message is about the previous choice.
+  configForm.addEventListener("change", function () {
+    showMessage(configResult, true, "");
   });
 
   configForm.addEventListener("submit", async function (ev) {
@@ -184,6 +208,7 @@
       });
 
       if (res.status === 401 || res.status === 403) {
+        await drainResponse(res);
         showLoginGate("Admin session expired. Please sign in again.");
         return;
       }
@@ -197,7 +222,7 @@
         var saved = body.preset || checked.value;
         showMessage(configResult, true, "Active mode saved: " + saved);
       } else {
-        showMessage(configResult, false, body.reason || ("Failed to save mode (HTTP " + res.status + ")."));
+        showMessage(configResult, false, window.hybridCaptchaMessage(body.reason, "Failed to save mode (HTTP " + res.status + ")."));
       }
     } catch (_err) {
       showMessage(configResult, false, "Network error while saving mode.");
@@ -208,12 +233,13 @@
 
   logoutBtn.addEventListener("click", async function () {
     try {
-      await fetch(apiUrl("/admin/session"), {
+      var res = await fetch(apiUrl("/admin/session"), {
         method: "DELETE",
         credentials: "include",
       });
+      await drainResponse(res);
     } catch (_err) {}
-    showLoginGate("Signed out.");
+    showLoginGate("Signed out.", true);
   });
 
   document.addEventListener("DOMContentLoaded", function () {

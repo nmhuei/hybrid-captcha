@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 ARTIFACT_SCREENSHOT = Path(
-    "/home/light/.gemini/antigravity-cli/brain/f5a21f14-a49e-49ee-8f2c-559f35ee4ac3/widget_demo.png"
+    "/tmp/hybrid_captcha_widget_demo.png"
 )
 
 
@@ -84,7 +84,7 @@ def test_completion_orders_slider_first_and_worker_first(widget):
                     set(fn) {
                         wrapped = fn;
                         real.onmessage = function(ev) {
-                            setTimeout(() => { if (wrapped) wrapped(ev); }, 350);
+                            setTimeout(() => { if (wrapped) wrapped(ev); }, 1500);
                         };
                     }
                 });

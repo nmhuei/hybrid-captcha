@@ -17,10 +17,12 @@ port = 8000
 host = "0.0.0.0"
 port = 3000
 api_url = ""
+api_timeout_sec = 2.0
 
 [cors]
 allow_origins = ["http://localhost:3000", "http://127.0.0.1:3000"]
-allow_origin_regex = "^https?://([a-zA-Z0-9.-]+|localhost|\\d+\\.\\d+\\.\\d+\\.\\d+):3000$"
+# This computer, private network addresses, and local machine names only; never public domains.
+allow_origin_regex = "^https?://([a-zA-Z0-9-]+(\\.local)?|127(\\.\\d{1,3}){3}|10(\\.\\d{1,3}){3}|192\\.168(\\.\\d{1,3}){2}|172\\.(1[6-9]|2\\d|3[01])(\\.\\d{1,3}){2}):3000$"
 
 [presets.Easy]
 image_width = 360
@@ -103,6 +105,7 @@ border_margin_px = 8
 min_target_x_offset_px = 64
 min_decoy_separation_px = 10
 max_ambiguity_similarity = 0.92
+generation_rounds = 3
 
 [retention]
 challenge_retention_sec = 600
@@ -115,8 +118,13 @@ cleanup_interval_sec = 60
 [session]
 cookie_name = "hc_session"
 
+[user_auth]
+cookie_name = "hc_user_session"
+session_ttl_sec = 900
+
 [admin]
 session_ttl_sec = 1800
 max_failed_attempts = 5
 lockout_sec = 300
+attempts_kept_sec = 86400
 cookie_name = "hc_admin_session"

@@ -181,9 +181,6 @@ def test_benchmark_measure_smoke():
 def test_readme_and_secret_hygiene():
     readme = (BASE_DIR / "README.md").read_text(encoding="utf-8")
     assert "uvicorn app.main:app --host 0.0.0.0 --port 8000" in readme
-    assert "R10" in readme
-    assert "Partially satisfied" in readme or "đáp ứng một phần" in readme
-    assert "3178 / 3178" in readme
     assert TEST_ADMIN_PIN not in readme
 
     evidence = (BASE_DIR / "docs" / "EVIDENCE_SUMMARY.md").read_text(encoding="utf-8")

@@ -59,6 +59,8 @@
       generation: 0,
       worker: null,
       cooldownTimer: null,
+      tokenTimer: null,
+      canResubmit: false,
       stateName: "idle",
       challenge: null,
       bgImg: null,
@@ -98,6 +100,13 @@
     }
   }
 
+  function stopTokenTimer(state) {
+    if (state.tokenTimer !== null) {
+      clearTimeout(state.tokenTimer);
+      state.tokenTimer = null;
+    }
+  }
+
   function openModal(state) {
     if (!state.elements) return;
     var el = state.elements;
@@ -118,8 +127,9 @@
     }
   }
 
-  function cancelToIdle(state) {
+  function cancelToIdle(state, keepFocus) {
     stopWorker(state);
+    stopTokenTimer(state);
     stopCooldownTimer(state);
     state.generation += 1;
     state.challenge = null;
@@ -148,10 +158,15 @@
       state.elements.startBtn.hidden = false;
       state.elements.startBtn.disabled = false;
       state.elements.canvas.classList.remove("is-dragging");
-      state.elements.startBtn.focus();
+      if (!keepFocus) state.elements.startBtn.focus();
     }
     setStateName(state, "idle");
     setStatus(state, "", "");
+  }
+
+  // Plain wording for a server reason code; api.js holds the list when the page loads it.
+  function reasonText(reason, fallback) {
+    return typeof window.hybridCaptchaMessage === "function" ? window.hybridCaptchaMessage(reason, fallback) : fallback;
   }
 
   function setStatus(state, text, variant) {
@@ -204,7 +219,12 @@
     if (!ctx) return;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(state.bgImg, 0, 0, state.challenge.width, state.challenge.height);
+    ctx.save();
+    ctx.shadowColor = "rgba(0, 0, 0, 0.55)";
+    ctx.shadowBlur = 8;
+    ctx.shadowOffsetY = 3;
     ctx.drawImage(state.pieceImg, state.pieceX, state.challenge.y);
+    ctx.restore();
     syncSliderThumb(state);
   }
 
@@ -291,6 +311,7 @@
       return;
     }
 
+    state.canResubmit = false;
     setStateName(state, "verifying");
     setInteractiveLocked(state, true);
     setStatus(state, "Verifying...", "");
@@ -333,6 +354,14 @@
         setStateName(state, "verified");
         setInteractiveLocked(state, true);
         setStatus(state, "Verified", "success");
+        state.elements.resetBtn.focus({ preventScroll: true });
+        // "Verified" must not stay on screen once the server no longer accepts the token.
+        stopTokenTimer(state);
+        if (body.expires_in > 0) {
+          state.tokenTimer = setTimeout(function () {
+            cancelToIdle(state, true);
+          }, body.expires_in * 1000);
+        }
         state.container.dispatchEvent(
           new CustomEvent("hybrid-captcha:verified", { detail: { token: state.token } })
         );
@@ -367,7 +396,7 @@
           state.elements.resetBtn.hidden = false;
           state.elements.resetBtn.disabled = false;
         }
-        setStatus(state, "Challenge expired. Try again.", "error");
+        setStatus(state, "This puzzle has expired. Try a new one.", "error");
         return;
       }
 
@@ -380,10 +409,12 @@
         state.elements.header.hidden = false;
         state.elements.resetBtn.hidden = false;
       }
-      setStatus(state, body.reason || "Verification failed.", "error");
+      setStatus(state, reasonText(body.reason, "Verification failed."), "error");
     } catch (_err) {
       if (gen !== state.generation) return;
-      setStateName(state, "error");
+      // The puzzle is still valid: let the user send the same answer again.
+      state.canResubmit = true;
+      setStateName(state, "ready");
       setInteractiveLocked(state, false);
       setStatus(state, "Network error. Try again.", "error");
     }
@@ -433,6 +464,9 @@
 
   async function executeChallenge(state) {
     stopWorker(state);
+    stopTokenTimer(state);
+    state.canResubmit = false;
+    state.isDragging = false;
     stopCooldownTimer(state);
 
     state.generation += 1;
@@ -466,6 +500,7 @@
       state.elements.resetBtn.disabled = false;
     }
     setStatus(state, "Loading...", "");
+    state.elements.closeBtn.focus({ preventScroll: true });
 
     try {
       var res = await fetch(apiUrl("/captcha/init"), {
@@ -496,7 +531,7 @@
           state.elements.stage.hidden = true;
           state.elements.track.hidden = true;
         }
-        setStatus(state, body.reason || "Unable to load verification.", "error");
+        setStatus(state, reasonText(body.reason, "Unable to load verification."), "error");
         return;
       }
 
@@ -524,7 +559,8 @@
       setStateName(state, "ready");
       setInteractiveLocked(state, false);
       drawCanvas(state);
-      setStatus(state, "Slide to fit", "");
+      setStatus(state, "Fit the puzzle piece", "");
+      state.elements.thumb.focus({ preventScroll: true });
       startPowWorker(state, body, gen);
     } catch (_err) {
       if (gen !== state.generation) return;
@@ -720,10 +756,18 @@
       if (!state.isDragging) return;
       state.isDragging = false;
       state.elements.canvas.classList.remove("is-dragging");
-      if (state.stateName === "ready" && state.challenge) {
+      // A tap that did not move the piece is not an answer.
+      var moved = Math.abs(state.pieceX - state.dragOriginPieceX) >= 1;
+      if (state.stateName === "ready" && state.challenge && (moved || state.canResubmit)) {
         state.dragEndedAtMs = performance.now();
         submitVerification(state, state.generation);
       }
+    }
+
+    // The browser took the gesture away (scroll, call, gesture bar): keep the piece, send nothing.
+    function cancelDrag() {
+      state.isDragging = false;
+      state.elements.canvas.classList.remove("is-dragging");
     }
 
     bind(startBtn, "click", function () {
@@ -745,7 +789,17 @@
     });
 
     bind(global, "keydown", function (ev) {
-      if (ev.key === "Escape" && state.elements && !state.elements.modal.hidden) {
+      if (!state.elements || modal.hidden) return;
+      if (ev.key === "Tab") {
+        // Keep Tab within the puzzle while the login form is covered.
+        var first = resetBtn.hidden || resetBtn.disabled ? closeBtn : resetBtn;
+        var last = track.hidden || thumb.disabled ? closeBtn : thumb;
+        if (!dialog.contains(document.activeElement) ||
+            document.activeElement === (ev.shiftKey ? first : last)) {
+          ev.preventDefault();
+          (ev.shiftKey ? last : first).focus();
+        }
+      } else if (ev.key === "Escape") {
         ev.preventDefault();
         cancelToIdle(state);
       }
@@ -764,7 +818,7 @@
         moveDrag(ev.clientX);
       });
       bind(global, "pointerup", endDrag);
-      bind(global, "pointercancel", endDrag);
+      bind(global, "pointercancel", cancelDrag);
     } else {
       bind(canvas, "mousedown", function (ev) {
         beginDrag(ev.clientX, false);
@@ -794,6 +848,7 @@
         drawCanvas(state);
       } else if (ev.key === "Enter" || ev.key === " ") {
         ev.preventDefault();
+        if (state.pieceX === 0) return;
         state.dragEndedAtMs = performance.now();
         submitVerification(state, state.generation);
       }
@@ -851,8 +906,7 @@
     if (!container) return;
     var state = instances.get(container);
     if (!state) return;
-    state.token = "";
-    syncHiddenInput(state);
+    cancelToIdle(state, true);
   }
 
   function getMetrics(target) {
@@ -887,6 +941,7 @@
     state.generation += 1;
     stopWorker(state);
     stopCooldownTimer(state);
+    stopTokenTimer(state);
     for (var i = 0; i < state.listeners.length; i++) {
       var l = state.listeners[i];
       l.el.removeEventListener(l.type, l.fn, l.opts);

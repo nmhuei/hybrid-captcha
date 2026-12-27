@@ -1,0 +1,838 @@
+/* Winter layout shared by the login, verification and admin screens. */
+html::before {
+  content: "";
+  position: fixed;
+  pointer-events: none;
+  inset: 0;
+  height: auto;
+  z-index: -2;
+}
+
+body.winter {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  margin: 0;
+  font-family: Inter, system-ui, sans-serif;
+}
+
+.winter :is(input,button) {
+  font-family: inherit;
+}
+
+.winter [hidden] {
+  display: none !important;
+}
+
+.masthead,
+.masthead nav,
+.wordmark,
+.nav-action,
+#snow-toggle {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+}
+
+.masthead {
+  justify-content: space-between;
+  padding: 24px clamp(22px, 4vw, 76px);
+  color: white;
+}
+
+.masthead a {
+  text-decoration: none;
+  color: inherit;
+}
+
+.wordmark {
+  font-size: 1.12rem;
+  font-weight: 700;
+  letter-spacing: -.045em;
+}
+
+.nav-action,
+#snow-toggle {
+  color: inherit;
+  background: #fff1;
+  border: 1px solid #ffffff40;
+  font-size: .85rem;
+  font-weight: 550;
+  border-radius: 20px;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 16px;
+  transition: background .15s;
+}
+
+#snow-toggle {
+  cursor: pointer;
+  padding: 0;
+  width: 40px;
+}
+
+.masthead :is(#snow-toggle, .nav-action):hover {
+  background: #ffffff27;
+}
+
+.winter :is(button,.nav-action) svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.off-mark {
+  display: none;
+}
+
+.is-off .off-mark {
+  display: initial;
+}
+
+.winter .main-container {
+  flex: 1;
+  min-height: auto;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  max-width: none;
+  padding: 18px 18px clamp(32px, 10svh, 88px);
+  margin: 0;
+  display: grid;
+  place-items: center;
+}
+
+.winter :is(.card, .welcome-card, .admin-panel) {
+  width: min(100%, 428px);
+  min-width: 0;
+  margin: 0;
+  padding: 36px 38px 38px;
+  border: none;
+  box-shadow: var(--shadow);
+  border-radius: var(--radius);
+}
+
+.winter .card h1,
+.winter .admin-panel h1,
+.winter .welcome-title {
+  font-size: 1.95rem;
+  font-weight: 700;
+  letter-spacing: -.045em;
+  line-height: 1.15;
+  margin: 0;
+}
+
+.card h1::before {
+  width: 54px;
+  height: 54px;
+  border-radius: 17px;
+  margin-bottom: 16px;
+  background-position: center;
+  background-size: 31px;
+  background-repeat: no-repeat;
+}
+
+.intro,
+.winter .subtitle {
+  font-size: .91rem;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--text-muted);
+  margin: .65rem auto 1.6rem;
+  text-wrap: balance;
+}
+
+.field {
+  position: relative;
+  margin-bottom: 18px;
+}
+
+.field label {
+  font-size: .865rem;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.field input:is([type="text"],[type="password"]) {
+  height: 48px;
+  font-size: 1rem;
+  transition: border-color .16s, box-shadow .16s;
+}
+
+.field input::placeholder {
+  font-size: .91rem;
+}
+
+#password,
+#admin-pin {
+  padding-right: 46px;
+}
+
+.field input:focus {
+  border-color: var(--focus-ring);
+}
+
+.reveal {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  bottom: 3px;
+  right: 3px;
+  width: 42px;
+  height: 42px;
+  color: var(--text-muted);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: 9px;
+}
+
+.reveal:hover {
+  background: var(--surface-alt);
+  color: var(--primary);
+}
+
+.winter .btn-primary,
+.winter .welcome-logout-btn,
+:is(.unauthorized-page, .not-found-page) .nav-links a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  margin: 0;
+  min-height: 48px;
+  font-size: .97rem;
+  font-weight: 600;
+  text-decoration: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: white;
+  background: var(--primary);
+}
+
+.winter .btn-primary:hover:not(:disabled),
+.winter .welcome-logout-btn:hover,
+:is(.unauthorized-page, .not-found-page) .nav-links a:hover {
+  background: var(--primary-hover);
+}
+
+#login-submit-btn {
+  margin-top: 24px;
+}
+
+.winter .btn-primary:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.hc-box {
+  border-color: var(--border-strong);
+}
+
+.hc-btn-start,
+.hc-box > .hc-header {
+  min-height: 60px;
+}
+
+.hc-checkbox {
+  border-radius: 5px;
+}
+
+.hc-btn-start::after {
+  content: "";
+  width: 24px;
+  height: 24px;
+  margin-left: auto;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 7h7a5 5 0 1 1 10 0h5v7a4.6 4.6 0 1 1 0 9v5H4v-7a4 4 0 1 0 0-8z' fill='%23677e93'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.hc-modal {
+  backdrop-filter: blur(5px);
+}
+
+.hc-dialog {
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  padding: 16px;
+  border-radius: 18px;
+}
+
+.hc-dialog .hc-status {
+  color: var(--text);
+  font-weight: 600;
+  font-size: .95rem;
+}
+
+.hc-dialog .hc-header {
+  gap: 12px;
+}
+
+.hc-dialog .hc-header-actions {
+  flex-shrink: 0;
+}
+
+.hc-dialog .hc-status.is-error {
+  color: var(--error);
+}
+
+.hc-dialog .hc-status.is-warn {
+  color: var(--warn);
+}
+
+.hc-btn.hc-btn-close,
+.hc-btn.hc-btn-reset {
+  width: 34px;
+  height: 34px;
+  font-size: 1.1rem;
+}
+
+.hc-slider-hint {
+  font-weight: 550;
+}
+
+.winter .admin-panel,
+.winter .welcome-card {
+  width: min(100%, 496px);
+}
+
+.admin-section {
+  padding: 0;
+}
+
+.admin-panel .intro {
+  text-align: left;
+  text-wrap: pretty;
+}
+
+.admin-mode-bar {
+  display: grid;
+  gap: 24px;
+}
+
+.preset-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  background: none;
+  padding: 0;
+}
+
+.preset-option {
+  border: 1px solid var(--border-strong);
+  min-height: 54px;
+  color: var(--text);
+  font-weight: 550;
+  gap: 10px;
+  justify-content: flex-start;
+}
+
+.preset-option::before {
+  content: "";
+  border: 1px solid #93a3b4;
+  background: white;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+}
+
+.preset-options .preset-option:has(input[type=radio]:checked) {
+  border-color: var(--primary);
+  box-shadow: none;
+}
+
+.preset-option:has(input:checked)::before {
+  border: 5px solid var(--primary);
+}
+
+.preset-option:hover {
+  border-color: var(--primary);
+}
+
+.winter .welcome-card {
+  max-width: 474px;
+  overflow: hidden;
+  text-align: center;
+  padding-top: 0;
+}
+
+.welcome-banner {
+  margin: 0 -38px 24px;
+  width: calc(100% + 76px);
+  height: 210px;
+  object-position: center 13%;
+}
+
+.winter .welcome-title {
+  font-size: 1.65rem;
+  margin: 1rem 0 .6rem;
+  text-wrap: balance;
+}
+
+.welcome-badge {
+  background: var(--success-bg);
+  color: var(--success);
+  border: none;
+}
+
+.welcome-user {
+  overflow-wrap: anywhere;
+}
+
+.welcome-actions {
+  margin-top: 22px;
+}
+
+@media (max-width: 730px) {
+  html::after {
+    display: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .masthead {
+    padding: 18px 16px;
+  }
+  .wordmark {
+    font-size: .97rem;
+    gap: 7px;
+  }
+  .masthead nav {
+    gap: 6px;
+  }
+  .nav-action {
+    padding: 0 12px;
+    gap: 5px;
+  }
+  .winter .main-container {
+    padding: 12px 16px 60px;
+  }
+  .winter :is(.card,.welcome-card,.admin-panel) {
+    padding: 28px 22px;
+    border-radius: 18px;
+  }
+  .winter .welcome-card {
+    padding-top: 0;
+  }
+  .welcome-banner {
+    height: 180px;
+  }
+  .welcome-banner {
+    margin-inline: -22px;
+    width: calc(100% + 44px);
+  }
+  .winter .card h1,
+  .winter .admin-panel h1 {
+    font-size: 1.65rem;
+  }
+  .field input::placeholder {
+    font-size: .87rem;
+  }
+  .preset-option {
+    padding: 8px;
+    gap: 6px;
+  }
+  .preset-options {
+    gap: 8px;
+  }
+  .intro {
+    font-size: .875rem;
+    margin-bottom: 20px;
+  }
+}
+
+@media (max-height: 765px) {
+  .masthead {
+    padding-block: 12px;
+  }
+  .winter .main-container {
+    padding-block: 10px 24px;
+  }
+  .card h1::before {
+    height: 42px;
+    width: 42px;
+    border-radius: 12px;
+    margin-bottom: 10px;
+    background-size: 26px;
+  }
+  .field {
+    margin-bottom: 14px;
+  }
+  #login-submit-btn {
+    margin-top: 16px;
+  }
+  .intro {
+    margin-bottom: 17px;
+  }
+}
+
+@media (max-width: 360px) {
+  .nav-action svg,
+  .hc-btn-start::after {
+    display: none;
+  }
+  .winter .card {
+    padding-inline: 18px;
+  }
+}
+
+@media (max-height: 650px) {
+  .card h1::before {
+    display: none;
+  }
+}
+
+@media (max-width: 380px) {
+  .admin-panel .admin-section h1 {
+    font-size: 1.3rem;
+  }
+  .admin-panel .preset-options {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #snow-toggle {
+    display: none;
+  }
+  .winter::before,
+  .winter::after {
+    animation: none;
+  }
+  .winter *,
+  .winter *::after {
+    transition: none!important;
+  }
+}
+
+html::before {
+  background: linear-gradient(180deg, #00000080 0%, #00000010 55%, #00000030 100%);
+}
+
+.masthead :focus-visible {
+  outline-color: #ffffff;
+}
+
+.card h1::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2 4 5v6c0 5 4 9 8 11 4-2 8-6 8-11V5Z'/%3E%3Cpath d='m8.5 11.5 2.5 2.5 4.8-5'/%3E%3C/svg%3E");
+}
+
+.hc-modal {
+  background: #000000ac;
+}
+
+.hc-slider-thumb {
+  box-shadow: 0 2px 5px #0005;
+}
+
+.preset-option::before {
+  border-color: #9a9a9a;
+}
+
+/* ===== Snow: three layers falling on a slant =====
+   Each loop moves 400px across and 1200px down, both multiples of the 400px tile, so it repeats seamlessly. */
+body.winter::before,
+body.winter::after,
+html::after {
+  content: "";
+  position: fixed;
+  inset: -1200px 0 0 -400px;
+  z-index: -1;
+  pointer-events: none;
+  background: url("/static/img/snow-near.svg") repeat;
+  animation: snow-slant 24s linear infinite, snowsway 4s ease-in-out infinite alternate;
+  opacity: .8;
+}
+
+body.winter::after {
+  background-image: url("/static/img/snow-mid.svg");
+  animation-duration: 39s, 5.5s;
+  opacity: .7;
+}
+
+html::after {
+  background-image: url("/static/img/snow-far.svg");
+  animation-duration: 60s, 7s;
+  opacity: .65;
+}
+
+@keyframes snow-slant { to { transform: translate3d(400px, 1200px, 0); }
+}
+
+.snow-paused::after,
+.snow-paused .winter::before,
+.snow-paused .winter::after {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.winter::before,
+  body.winter::after,
+  html::after {
+    animation: none;
+  }
+}
+
+/* 401: a red lock, because this page reports an error */
+.unauthorized-page .card h1::before {
+  background-color: #dc2626;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='10.5' width='14' height='10' rx='2.5'/%3E%3Cpath d='M8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.500v2'/%3E%3C/svg%3E");
+}
+
+/* Admin sign in: a key, to tell it apart from the user sign in */
+.admin-page #admin-login-card h1::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='8' cy='15' r='4.500'/%3E%3Cpath d='m11.2 11.8 8.3-8.3M16 7l3 3M13.500 9.500l2 2'/%3E%3C/svg%3E");
+}
+
+/* Admin dashboard: keep the title and Log out on one line, evenly aligned */
+.admin-page .admin-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.admin-page #admin-logout-btn {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 20px;
+}
+
+/* Welcome: Log out is a secondary action */
+.welcome-page .welcome-actions {
+  display: flex;
+  justify-content: center;
+}
+
+.welcome-page .welcome-logout-btn {
+  width: auto;
+  min-width: 150px;
+  min-height: 42px;
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+}
+
+/* snow.js draws the snow on a canvas; hide the CSS layers when it is running */
+html.canvas-snow body.winter::before,
+html.canvas-snow body.winter::after,
+html.canvas-snow::after {
+  display: none;
+}
+
+.welcome-page .welcome-banner {
+  image-rendering: auto;
+}
+
+/* Logo: ice-blue snow crystal; do not let the generic header icon rules restyle it */
+.wordmark svg {
+  color: #7dd3fc;
+  flex: none;
+}
+
+@media (max-width: 520px) {
+  .wordmark svg {
+    width: 32px;
+    height: 32px;
+  }
+}
+
+/* ===== Card theme: warm off-white, plum buttons ===== */
+.winter :is(.card, .welcome-card, .admin-panel) {
+  background: var(--card-art), #f1eaee;
+}
+
+.card h1::before {
+  background-color: #3f2c4a;
+}
+
+.field input {
+  background-color: #faf7f8;
+}
+
+.field input::placeholder {
+  color: #6d5f74;
+}
+
+.field input:focus {
+  box-shadow: 0 0 0 3px #3f2c4a26;
+}
+
+.hc-btn-start:hover:not(:disabled) {
+  background: #f3ecf0;
+}
+
+.hc-checkbox {
+  border-color: #6d5f74;
+}
+
+.hc-slider-track {
+  background: #efe6eb;
+  border-color: #d8cbd3;
+}
+
+.hc-slider-hint {
+  color: #55465d;
+}
+
+.preset-option {
+  background: #faf7f8;
+}
+
+.preset-options .preset-option:has(input[type=radio]:checked) {
+  background: #e9dee5;
+}
+
+.welcome-page .welcome-logout-btn {
+  background: #faf7f8;
+}
+
+.welcome-page .welcome-logout-btn:hover,
+.admin-page #admin-logout-btn:hover {
+  background: #e9dee5;
+}
+
+/* Card artwork, one motif per pair of screens. Scenes stand in their own space below the content, never behind it. */
+.index-page,
+.not-found-page {
+  --card-art: url("/static/img/card-crystal.svg") right -50px top -50px / 148px no-repeat,
+    url("/static/img/card-crystal.svg") left -38px top -38px / 104px no-repeat;
+}
+
+.welcome-page {
+  --banner-h: 250px;
+  --card-art: url("/static/img/card-moon.svg") right 12px top calc(var(--banner-h) + 10px) / 84px no-repeat,
+    url("/static/img/card-peaks.svg") center bottom -4px / 100% 96px no-repeat;
+}
+
+.unauthorized-page {
+  --card-art: url("/static/img/card-moon.svg") right 8px top 8px / 100px no-repeat,
+    url("/static/img/card-peaks.svg") center bottom -4px / 100% 112px no-repeat;
+}
+
+@media (max-height: 765px) {
+  .welcome-page {
+    --banner-h: 220px;
+  }
+}
+
+@media (max-width: 520px) {
+  .welcome-page {
+    --banner-h: 200px;
+  }
+  .index-page,
+  .not-found-page {
+    --card-art: url("/static/img/card-crystal.svg") right -44px top -44px / 116px no-repeat,
+      url("/static/img/card-crystal.svg") left -34px top -34px / 84px no-repeat;
+  }
+}
+
+/* The crop keeps the whole chick in view */
+.welcome-page .welcome-banner {
+  height: var(--banner-h);
+  object-position: center bottom;
+}
+
+.admin-page {
+  --card-art: url("/static/img/card-scene.svg") center bottom -2px / max(100%, 420px) auto no-repeat;
+}
+
+.welcome-page .welcome-card,
+.unauthorized-page .card {
+  padding-bottom: 122px;
+}
+
+.welcome-page .welcome-card {
+  padding-bottom: 104px;
+}
+
+.index-page .hc-dialog {
+  padding-bottom: 54px;
+  background: url("/static/img/card-drift.svg") center bottom -1px / 100% 44px no-repeat, #f1eaee;
+}
+
+.index-page .hc-dialog:not(:has(.hc-stage:not([hidden]))) {
+  padding-bottom: 16px;
+  background: #f1eaee;
+}
+
+/* Messages have their own row at the bottom of the card, so the card keeps its size when one appears */
+.winter .form-result {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  visibility: hidden;
+  min-height: 46px;
+  margin-top: 12px;
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  font-size: .86rem;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.winter .form-result.is-visible {
+  visibility: visible;
+}
+
+.winter .form-result.is-error {
+  border-color: var(--error-border);
+}
+
+.winter .form-result.is-success {
+  border-color: var(--success-border);
+}
+
+.winter :is(.card, .admin-panel):has(.form-result) {
+  padding-bottom: 16px;
+}
+
+.winter.admin-page :is(.card, .admin-panel):has(.form-result) {
+  padding-bottom: 104px;
+}
+
+/* Long names never push "Log out" off the screen */
+.welcome-user {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.noscript-note {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--error-border);
+  border-radius: 12px;
+  color: var(--error);
+  font-size: .9rem;
+}
+
+/* Phone held sideways: shrink the puzzle so the slider stays on screen */
+@media (max-height: 420px) {
+  .hc-dialog {
+    width: min(100%, calc((100dvh - 172px) * 1.8 + 32px));
+    padding: 12px 16px;
+  }
+  .index-page .hc-dialog {
+    padding-bottom: 12px;
+    background: #f1eaee;
+  }
+}
+
+@media (max-width: 520px) {
+  .winter .form-result {
+    min-height: 60px;
+    padding: 8px 12px;
+  }
+}
+
+/* Puzzle mark in the same thin outline as the other icons */
+.hc-btn-start::after {
+  filter: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%236d5f74' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M4 7h7a5 5 0 1 1 10 0h5v7a4.6 4.6 0 1 1 0 9v5H4v-7a4 4 0 1 0 0-8z'/%3E%3C/svg%3E");
+}
+
+/* Unknown or unavailable page: a question mark, not the "secure" shield */
+.not-found-page .card h1::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8.500 9a3.500 3.500 0 1 1 5.300 3c-1.200.7-1.800 1.300-1.800 2.600M12 18.200v.1'/%3E%3C/svg%3E");
+}

@@ -6,19 +6,20 @@ import hmac
 import logging
 import math
 import secrets
-import time
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, JSONResponse
-from fastapi.templating import Jinja2Templates
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_validator
 
 from app.config import Settings
 from app.database import connect, transaction
 from app.engines.ratelimit import get_active_mode
 from app.middleware import sign_session_id, verify_session_cookie
+from app.pages import render
+from app.routers.common import current_time
+from app.security import compute_context_hash, require_clean_text
 
 router = APIRouter(tags=["admin"])
 logger = logging.getLogger("hybrid_captcha")
@@ -31,6 +32,11 @@ class AdminLoginRequest(BaseModel):
 
     pin: str
 
+    @field_validator("pin")
+    @classmethod
+    def _require_clean_pin(cls, value: str) -> str:
+        return require_clean_text(value, 256)
+
 
 class AdminConfigRequest(BaseModel):
     """Mode selection payload for PUT /admin/config (preset only)."""
@@ -40,18 +46,41 @@ class AdminConfigRequest(BaseModel):
     preset: Literal["Easy", "Medium", "Hard", "Adaptive"]
 
 
+@dataclass(frozen=True)
+class AdminSession:
+    """Authenticated admin session bound to expiration and client context."""
+
+    expires_at: float
+    context_hash: str
+
+
+@dataclass
+class LoginAttempts:
+    """Wrong-PIN counter and lockout of one client address."""
+
+    failed: int = 0
+    last_failed_at: float = 0.0
+    lockout_until: float | None = None
+
+
 @dataclass
 class AdminAuthState:
     """In-memory admin sessions and PIN lockout state (single-process, D5)."""
 
-    failed_attempts: int = 0
-    lockout_until: float | None = None
-    active_sessions: dict[str, float] = field(default_factory=dict)
+    attempts: dict[str, LoginAttempts] = field(default_factory=dict)
+    active_sessions: dict[str, AdminSession] = field(default_factory=dict)
 
-
-def _get_now(request: Request) -> float:
-    clock_fn = getattr(request.app.state, "clock", None)
-    return float(clock_fn()) if clock_fn is not None else time.time()
+    def attempts_for(self, client: str, now: float, kept_sec: float) -> LoginAttempts:
+        """Return the counter of one client, dropping counters and sessions that no longer matter."""
+        for key, entry in list(self.attempts.items()):
+            # A served lockout starts over; an unfinished count is kept, so slow guessing still locks.
+            over_at = entry.lockout_until if entry.lockout_until is not None else entry.last_failed_at + kept_sec
+            if now >= over_at:
+                self.attempts.pop(key, None)
+        for sid, session in list(self.active_sessions.items()):
+            if now >= session.expires_at:
+                self.active_sessions.pop(sid, None)
+        return self.attempts.setdefault(client, LoginAttempts(last_failed_at=now))
 
 
 def _get_auth_state(request: Request) -> AdminAuthState:
@@ -62,23 +91,27 @@ def _get_auth_state(request: Request) -> AdminAuthState:
     return state
 
 
-def _get_templates(settings: Settings) -> Jinja2Templates:
-    return Jinja2Templates(directory=str(settings.base_dir / "app" / "templates"))
-
-
 def _require_admin_session(request: Request, now: float) -> str | None:
-    """Return active admin session ID if cookie is valid and unexpired, else None."""
+    """Return active admin session ID if cookie is valid, unexpired, and matches client context."""
     settings: Settings = request.app.state.settings
     auth = _get_auth_state(request)
     cookie_val = request.cookies.get(settings.admin.cookie_name)
     sid = verify_session_cookie(cookie_val, settings.admin.session_secret)
     if sid is None:
         return None
-    expires_at = auth.active_sessions.get(sid)
-    if expires_at is None:
+    entry = auth.active_sessions.get(sid)
+    if entry is None:
         return None
-    if now >= expires_at:
+    if now >= entry.expires_at:
         auth.active_sessions.pop(sid, None)
+        return None
+    context_hash = compute_context_hash(request.headers.get("user-agent"))
+    if not hmac.compare_digest(
+        entry.context_hash.encode("utf-8"),
+        context_hash.encode("utf-8"),
+    ):
+        auth.active_sessions.pop(sid, None)
+        logger.warning("event=admin_context_mismatch")
         return None
     return sid
 
@@ -90,28 +123,30 @@ def _unauthorized_response() -> JSONResponse:
 @router.get("/admin", response_class=HTMLResponse, include_in_schema=False)
 def admin_page(request: Request) -> HTMLResponse:
     """Serve the Admin dashboard page (login gate handled client-side via API)."""
-    settings: Settings = request.app.state.settings
-    templates = _get_templates(settings)
-    return templates.TemplateResponse(request, "admin.html")
+    return render(request, "admin")
 
 
 @router.post("/admin/session")
 def login_admin(request: Request, payload: AdminLoginRequest) -> Any:
-    """Authenticate administrator PIN with in-memory 5-attempt / 300s lockout."""
+    """Authenticate administrator PIN with in-memory 5-attempt / 300s lockout per client address."""
     settings: Settings = request.app.state.settings
     auth = _get_auth_state(request)
-    now = _get_now(request)
+    now = current_time(request)
 
-    if auth.lockout_until is not None:
-        if now < auth.lockout_until:
-            retry_after = max(1, math.ceil(auth.lockout_until - now))
+    # Counted per address, so a stranger's wrong PINs cannot lock the real administrator out.
+    client = request.client.host if request.client else "unknown"
+    entry = auth.attempts_for(client, now, settings.admin.attempts_kept_sec)
+
+    if entry.lockout_until is not None:
+        if now < entry.lockout_until:
+            retry_after = max(1, math.ceil(entry.lockout_until - now))
             logger.warning("event=admin_login_locked retry_after=%s", retry_after)
             return JSONResponse(
                 status_code=429,
                 content={"reason": "admin_locked_out", "retry_after": retry_after},
             )
-        auth.lockout_until = None
-        auth.failed_attempts = 0
+        entry.lockout_until = None
+        entry.failed = 0
 
     configured_pin = settings.admin.pin
     pin_valid = bool(configured_pin) and hmac.compare_digest(
@@ -120,12 +155,13 @@ def login_admin(request: Request, payload: AdminLoginRequest) -> Any:
     )
 
     if not pin_valid:
-        auth.failed_attempts += 1
-        if auth.failed_attempts >= settings.admin.max_failed_attempts:
-            auth.lockout_until = now + settings.admin.lockout_sec
+        entry.failed += 1
+        entry.last_failed_at = now
+        if entry.failed >= settings.admin.max_failed_attempts:
+            entry.lockout_until = now + settings.admin.lockout_sec
             logger.warning(
                 "event=admin_login_failed attempts=%s locked=true retry_after=%s",
-                auth.failed_attempts,
+                entry.failed,
                 int(settings.admin.lockout_sec),
             )
             return JSONResponse(
@@ -137,14 +173,16 @@ def login_admin(request: Request, payload: AdminLoginRequest) -> Any:
             )
         logger.warning(
             "event=admin_login_failed attempts=%s locked=false",
-            auth.failed_attempts,
+            entry.failed,
         )
         return JSONResponse(status_code=401, content={"reason": "invalid_pin"})
 
-    auth.failed_attempts = 0
-    auth.lockout_until = None
+    auth.attempts.pop(client, None)
     admin_sid = secrets.token_urlsafe(24)
-    auth.active_sessions[admin_sid] = now + settings.admin.session_ttl_sec
+    auth.active_sessions[admin_sid] = AdminSession(
+        expires_at=now + settings.admin.session_ttl_sec,
+        context_hash=compute_context_hash(request.headers.get("user-agent")),
+    )
     logger.info("event=admin_login_ok")
 
     signed = sign_session_id(admin_sid, settings.admin.session_secret)
@@ -153,6 +191,7 @@ def login_admin(request: Request, payload: AdminLoginRequest) -> Any:
         key=settings.admin.cookie_name,
         value=signed,
         httponly=True,
+        secure=request.url.scheme == "https",
         samesite="lax",
         path="/",
     )
@@ -178,7 +217,7 @@ def logout_admin(request: Request) -> JSONResponse:
 @router.get("/admin/config")
 def get_admin_config(request: Request) -> Any:
     """Return current persisted mode and supported mode list."""
-    now = _get_now(request)
+    now = current_time(request)
     if _require_admin_session(request, now) is None:
         return _unauthorized_response()
 
@@ -198,7 +237,7 @@ def get_admin_config(request: Request) -> Any:
 @router.put("/admin/config")
 def update_admin_config(request: Request, payload: AdminConfigRequest) -> Any:
     """Persist selected difficulty mode in SQLite app_config."""
-    now = _get_now(request)
+    now = current_time(request)
     if _require_admin_session(request, now) is None:
         return _unauthorized_response()
 
@@ -229,7 +268,7 @@ def update_admin_config(request: Request, payload: AdminConfigRequest) -> Any:
 @router.get("/admin/stats")
 def get_admin_stats(request: Request) -> Any:
     """Compute aggregate CAPTCHA statistics and recent events from SQLite."""
-    now = _get_now(request)
+    now = current_time(request)
     if _require_admin_session(request, now) is None:
         return _unauthorized_response()
 

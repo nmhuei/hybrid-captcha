@@ -5,9 +5,7 @@ from __future__ import annotations
 import logging
 import math
 import secrets
-import sqlite3
 import time
-from collections.abc import Iterator
 from typing import Any
 
 from fastapi import APIRouter, Body, Request
@@ -15,11 +13,13 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, field_validator
 
 from app.config import Settings
-from app.database import cleanup, connect, transaction
+from app.database import connect, transaction
 from app.engines import slider, verification
 from app.engines.pow import generate_salt
 from app.engines.ratelimit import get_active_mode, reserve
 from app.middleware import session_id
+from app.routers.common import current_time, lazy_cleanup, record_event
+from app.security import require_clean_text
 
 router = APIRouter(prefix="/captcha", tags=["captcha"])
 logger = logging.getLogger("hybrid_captcha")
@@ -45,7 +45,7 @@ class VerifyRequest(BaseModel):
     def _require_str(cls, value: Any) -> str:
         if not isinstance(value, str):
             raise ValueError("must be a string")
-        return value
+        return require_clean_text(value, 256)
 
     @field_validator("challenge_id")
     @classmethod
@@ -59,7 +59,10 @@ class VerifyRequest(BaseModel):
     def _require_finite_number(cls, value: Any) -> float:
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             raise ValueError("x must be a finite number")
-        fx = float(value)
+        try:
+            fx = float(value)
+        except OverflowError as exc:
+            raise ValueError("x must be a finite number") from exc
         if not math.isfinite(fx):
             raise ValueError("x must be a finite number")
         return fx
@@ -91,46 +94,6 @@ class InitResponse(BaseModel):
     pow: PowInitPayload
 
 
-def _open_db(request: Request) -> Iterator[sqlite3.Connection]:
-    settings: Settings = request.app.state.settings
-    conn = connect(settings.db_path)
-    try:
-        yield conn
-    finally:
-        conn.close()
-
-
-def _get_now(request: Request) -> float:
-    clock_fn = getattr(request.app.state, "clock", None)
-    return float(clock_fn()) if clock_fn is not None else time.time()
-
-
-def _maybe_lazy_cleanup(request: Request, db: sqlite3.Connection, now: float) -> None:
-    settings: Settings = request.app.state.settings
-    last_run = getattr(request.app.state, "last_cleanup_at", None)
-    if last_run is None or (now - float(last_run)) >= settings.retention.cleanup_interval_sec:
-        cleanup(db, now, settings.retention)
-        request.app.state.last_cleanup_at = now
-
-
-def _log_event(
-    db: sqlite3.Connection,
-    *,
-    event_type: str,
-    success: bool,
-    pow_ms: float | None,
-    total_ms: float | None,
-    now: float,
-) -> None:
-    db.execute(
-        """
-        INSERT INTO events (id, event_type, success, pow_ms, total_ms, created_at)
-        VALUES (?, ?, ?, ?, ?, ?)
-        """,
-        (secrets.token_hex(16), event_type, 1 if success else 0, pow_ms, total_ms, now),
-    )
-
-
 def _format_timestamp(ts: float) -> float | int:
     return int(ts) if float(ts).is_integer() else ts
 
@@ -150,23 +113,22 @@ def init_captcha(
     """Initialize a new Hybrid CAPTCHA challenge after checking session quota."""
     settings: Settings = request.app.state.settings
     sid = session_id(request)
-    now = _get_now(request)
+    now = current_time(request)
     t0 = time.perf_counter()
 
     db = connect(settings.db_path)
     try:
-        _maybe_lazy_cleanup(request, db, now)
+        lazy_cleanup(request, db, now)
 
         with transaction(db):
             mode = get_active_mode(db, settings.default_mode)
             decision = reserve(db, sid, now, mode, settings)
             if not decision.allowed:
                 elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 3)
-                _log_event(
+                record_event(
                     db,
                     event_type="rate_limit",
                     success=False,
-                    pow_ms=None,
                     total_ms=elapsed_ms,
                     now=now,
                 )
@@ -192,27 +154,33 @@ def init_captcha(
     images = getattr(request.app.state, "slider_images", None) or settings.dataset_dir
     rng = getattr(request.app.state, "slider_rng", None)
     try:
-        puzzle = slider.generate(decision.preset, images, rng, qc=settings.qc)
-    except slider.SliderGenerationError:
+        for round_left in range(max(1, settings.qc.generation_rounds) - 1, -1, -1):
+            try:
+                puzzle = slider.generate(decision.preset, images, rng, qc=settings.qc)
+                break
+            except slider.SliderGenerationError:
+                if round_left == 0:
+                    raise
+    except (slider.SliderGenerationError, OSError, ValueError) as exc:
         elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 3)
         err_db = connect(settings.db_path)
         try:
             with transaction(err_db):
-                _log_event(
+                record_event(
                     err_db,
                     event_type="init_error",
                     success=False,
-                    pow_ms=None,
                     total_ms=elapsed_ms,
                     now=now,
                 )
         finally:
             err_db.close()
         logger.error(
-            "event=init_error session=%s preset=%s reason=puzzle_generation_failed total_ms=%.2f",
+            "event=init_error session=%s preset=%s reason=puzzle_generation_failed total_ms=%.2f detail=%s",
             sid[:8],
             decision.preset.name,
             elapsed_ms,
+            repr(str(exc)[:160]),
         )
         return JSONResponse(
             status_code=500,
@@ -275,11 +243,10 @@ def init_captcha(
                     closed_at,
                 ),
             )
-            _log_event(
+            record_event(
                 save_db,
                 event_type="init",
                 success=True,
-                pow_ms=None,
                 total_ms=elapsed_ms,
                 now=now,
             )
@@ -325,13 +292,16 @@ def verify_captcha(
     payload: VerifyRequest,
 ) -> JSONResponse:
     """Verify PoW and slider position for the session's active challenge."""
+    if not getattr(request.state, "had_valid_session_cookie", False):
+        return JSONResponse(status_code=400, content={"reason": "invalid_session"})
+
     settings: Settings = request.app.state.settings
     sid = session_id(request)
-    now = _get_now(request)
+    now = current_time(request)
 
     db = connect(settings.db_path)
     try:
-        _maybe_lazy_cleanup(request, db, now)
+        lazy_cleanup(request, db, now)
         verdict = verification.verify(
             db,
             sid,
@@ -349,7 +319,7 @@ def verify_captcha(
     logger.info(
         "event=verify session=%s challenge=%s status=%s verified=%s reason=%s attempts_left=%s",
         sid[:8],
-        payload.challenge_id[:8],
+        "".join(ch if ch.isprintable() else "?" for ch in payload.challenge_id[:8]),
         verdict.http_status,
         verdict.verified,
         verdict.reason or "ok",
