@@ -8,6 +8,16 @@
   var WORKER_URL = "/static/js/pow-worker.js";
   var instances = new WeakMap();
 
+  function apiUrl(path) {
+    if (typeof global.hybridCaptchaApiUrl === "function") {
+      return global.hybridCaptchaApiUrl(path);
+    }
+    var base = typeof global.HYBRID_CAPTCHA_API_BASE === "string"
+      ? global.HYBRID_CAPTCHA_API_BASE.trim().replace(/\/+$/, "")
+      : "";
+    return base ? base + path : path;
+  }
+
   function toImageX(clientDeltaX, renderedWidth, logicalWidth) {
     var lw = typeof logicalWidth === "number" && logicalWidth > 0 ? logicalWidth : DEFAULT_WIDTH;
     if (typeof renderedWidth !== "number" || renderedWidth <= 0 || !Number.isFinite(clientDeltaX)) {
@@ -286,10 +296,10 @@
     setStatus(state, "Verifying...", "");
 
     try {
-      var res = await fetch("/captcha/verify", {
+      var res = await fetch(apiUrl("/captcha/verify"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        credentials: "same-origin",
+        credentials: "include",
         body: JSON.stringify({
           challenge_id: state.challenge.challenge_id,
           x: state.pieceX,
@@ -458,9 +468,9 @@
     setStatus(state, "Loading...", "");
 
     try {
-      var res = await fetch("/captcha/init", {
+      var res = await fetch(apiUrl("/captcha/init"), {
         method: "POST",
-        credentials: "same-origin",
+        credentials: "include",
       });
       if (gen !== state.generation) return;
 

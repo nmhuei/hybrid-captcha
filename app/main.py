@@ -8,8 +8,9 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.docs import get_swagger_ui_html
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from app.config import Settings, load_settings
@@ -54,6 +55,14 @@ def create_app(
     application.state.last_cleanup_at = None
     _ensure_database(resolved_settings, now=resolved_clock())
     register_session_middleware(application)
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=list(resolved_settings.cors.allow_origins),
+        allow_origin_regex=resolved_settings.cors.allow_origin_regex or None,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+        allow_headers=["Content-Type"],
+    )
 
     @application.exception_handler(RequestValidationError)
     async def validation_error_handler(_request: Request, _exc: RequestValidationError) -> JSONResponse:
@@ -67,6 +76,13 @@ def create_app(
     application.include_router(captcha_router.router)
     application.include_router(pages_router.router)
     application.include_router(admin_router.router)
+
+    @application.get("/static/js/client-config.js", include_in_schema=False)
+    def same_origin_client_config() -> Response:
+        return Response(
+            content='window.HYBRID_CAPTCHA_API_BASE = "";\n',
+            media_type="application/javascript",
+        )
 
     application.mount(
         "/static",

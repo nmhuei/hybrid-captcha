@@ -34,6 +34,8 @@
     </section>
   </main>
 
+  <script src="/static/js/client-config.js"></script>
+  <script src="/static/js/api.js"></script>
   <script src="/static/captcha.js"></script>
   <script>
     (function () {
@@ -64,10 +66,11 @@
 
         submitBtn.disabled = true;
         try {
-          var res = await fetch("/submit", {
+          var submitUrl = window.hybridCaptchaApiUrl ? window.hybridCaptchaApiUrl("/submit") : "/submit";
+          var res = await fetch(submitUrl, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            credentials: "same-origin",
+            credentials: "include",
             body: JSON.stringify({
               username: username,
               password: password,

@@ -18,6 +18,12 @@
 
   var lockoutTimer = null;
 
+  function apiUrl(path) {
+    return typeof window.hybridCaptchaApiUrl === "function"
+      ? window.hybridCaptchaApiUrl(path)
+      : path;
+  }
+
   function showMessage(el, ok, msg) {
     if (!msg) {
       el.textContent = "";
@@ -100,7 +106,7 @@
   }
 
   async function loadConfig() {
-    var cfgRes = await fetch("/admin/config", { credentials: "same-origin" });
+    var cfgRes = await fetch(apiUrl("/admin/config"), { credentials: "include" });
     if (cfgRes.status === 401 || cfgRes.status === 403) {
       showLoginGate("");
       return false;
@@ -129,10 +135,10 @@
 
     loginBtn.disabled = true;
     try {
-      var res = await fetch("/admin/session", {
+      var res = await fetch(apiUrl("/admin/session"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        credentials: "same-origin",
+        credentials: "include",
         body: JSON.stringify({ pin: pin }),
       });
       pinInput.value = "";
@@ -170,10 +176,10 @@
 
     saveBtn.disabled = true;
     try {
-      var res = await fetch("/admin/config", {
+      var res = await fetch(apiUrl("/admin/config"), {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        credentials: "same-origin",
+        credentials: "include",
         body: JSON.stringify({ preset: checked.value }),
       });
 
@@ -202,9 +208,9 @@
 
   logoutBtn.addEventListener("click", async function () {
     try {
-      await fetch("/admin/session", {
+      await fetch(apiUrl("/admin/session"), {
         method: "DELETE",
-        credentials: "same-origin",
+        credentials: "include",
       });
     } catch (_err) {}
     showLoginGate("Signed out.");

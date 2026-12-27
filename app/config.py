@@ -259,6 +259,52 @@ class AdminConfig:
 
 
 @dataclass(frozen=True)
+class ServerConfig:
+    """Backend API server bind settings loaded from config.toml."""
+
+    host: str = _default_field("server", "host")
+    port: int = _default_field("server", "port")
+
+    @classmethod
+    def from_data(cls, raw: dict[str, Any]) -> ServerConfig:
+        return cls(host=str(raw["host"]), port=int(raw["port"]))
+
+
+@dataclass(frozen=True)
+class ClientConfig:
+    """Standalone frontend client server settings loaded from config.toml."""
+
+    host: str = _default_field("client", "host")
+    port: int = _default_field("client", "port")
+    api_url: str = _default_field("client", "api_url")
+
+    @classmethod
+    def from_data(cls, raw: dict[str, Any]) -> ClientConfig:
+        return cls(
+            host=str(raw["host"]),
+            port=int(raw["port"]),
+            api_url=str(raw.get("api_url", "")),
+        )
+
+
+@dataclass(frozen=True)
+class CorsConfig:
+    """CORS settings for separate client and server origins loaded from config.toml."""
+
+    allow_origins: tuple[str, ...] = field(
+        default_factory=lambda: tuple(str(x) for x in _default_section("cors")["allow_origins"])
+    )
+    allow_origin_regex: str = _default_field("cors", "allow_origin_regex")
+
+    @classmethod
+    def from_data(cls, raw: dict[str, Any]) -> CorsConfig:
+        return cls(
+            allow_origins=tuple(str(x) for x in raw.get("allow_origins", ())),
+            allow_origin_regex=str(raw.get("allow_origin_regex", "")),
+        )
+
+
+@dataclass(frozen=True)
 class Settings:
     """Application settings container returned by load_settings()."""
 
@@ -275,6 +321,9 @@ class Settings:
     retention: RetentionConfig
     session: SessionConfig
     admin: AdminConfig
+    server: ServerConfig = field(default_factory=ServerConfig)
+    client: ClientConfig = field(default_factory=ClientConfig)
+    cors: CorsConfig = field(default_factory=CorsConfig)
 
 
 def _resolve_path(raw: str | Path, base_dir: Path) -> Path:
@@ -334,6 +383,9 @@ def load_settings(
 
     session_toml = toml_data["session"]
     admin_toml = toml_data["admin"]
+    server_toml = toml_data.get("server") or _default_section("server")
+    client_toml = toml_data.get("client") or _default_section("client")
+    cors_toml = toml_data.get("cors") or _default_section("cors")
 
     return Settings(
         base_dir=base_dir,
@@ -359,6 +411,9 @@ def load_settings(
             cookie_name=str(admin_toml["cookie_name"]),
             session_secret=admin_secret,
         ),
+        server=overrides.get("server") or ServerConfig.from_data(server_toml),
+        client=overrides.get("client") or ClientConfig.from_data(client_toml),
+        cors=overrides.get("cors") or CorsConfig.from_data(cors_toml),
     )
 
 
