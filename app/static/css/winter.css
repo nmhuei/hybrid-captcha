@@ -612,6 +612,98 @@ html::after {
   border: 1px solid var(--border-strong);
 }
 
+/* Lamps in the cabin and a few stars. The box covers the window exactly as the background photo does,
+   so each light keeps its place in the picture at any window size. */
+.night-lights {
+  position: fixed;
+  z-index: -1;
+  bottom: 0;
+  left: 50%;
+  width: max(100vw, 150vh);
+  aspect-ratio: 3 / 2;
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+.night-lights > * {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--size);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  translate: -50% -50%;
+}
+
+.night-lights > i {
+  --size: 6%;
+  background: radial-gradient(closest-side, rgb(255 190 95 / 42%), rgb(255 160 70 / 20%) 45%, transparent);
+  mix-blend-mode: screen;
+  animation: lamp var(--time) ease-in-out infinite;
+}
+
+.night-lights > b {
+  --size: 1.5%;
+  background: radial-gradient(closest-side, rgb(235 230 255 / 90%), rgb(200 190 255 / 25%) 40%, transparent);
+  animation: twinkle var(--time) ease-in-out infinite;
+}
+
+.night-lights > :nth-child(1) { --x: 31.4%; --y: 92.4%; --time: 5.2s; }
+.night-lights > :nth-child(2) { --x: 36.2%; --y: 93.2%; --time: 6.7s; }
+.night-lights > :nth-child(3) { --x: 50%; --y: 95.2%; --time: 7.9s; }
+.night-lights > :nth-child(4) { --x: 57.5%; --y: 94.2%; --time: 6.1s; }
+.night-lights > :nth-child(5) { --x: 62.3%; --y: 93.8%; --time: 8.6s; }
+.night-lights > :nth-child(6) { --x: 50.7%; --y: 20%; --time: 5.6s; }
+.night-lights > :nth-child(7) { --x: 20.5%; --y: 39.9%; --time: 7.3s; }
+.night-lights > :nth-child(8) { --x: 57.7%; --y: 29.3%; --time: 4.7s; }
+.night-lights > :nth-child(9) { --x: 29%; --y: 44.6%; --time: 6.4s; }
+
+@keyframes lamp {
+  0%, 100% { opacity: .35; }
+  18% { opacity: .8; }
+  27% { opacity: .55; }
+  46% { opacity: .95; }
+  61% { opacity: .5; }
+  74% { opacity: .85; }
+}
+
+@keyframes twinkle {
+  0%, 100% { opacity: .1; }
+  50% { opacity: 1; }
+}
+
+.snow-paused .night-lights > * {
+  animation-play-state: paused;
+}
+
+/* Buttons answer the pointer */
+.winter .btn-primary {
+  transition: background .2s, box-shadow .2s, transform .1s;
+}
+
+.winter .btn-primary svg {
+  transition: translate .2s ease-out;
+}
+
+.winter .btn-primary:hover:not(:disabled) {
+  box-shadow: 0 6px 18px rgb(63 44 74 / 35%);
+}
+
+.winter .btn-primary:hover:not(:disabled) svg {
+  translate: 4px 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .night-lights > * {
+    animation: none;
+    opacity: .5;
+  }
+  .winter .btn-primary,
+  .winter .btn-primary svg {
+    transition: none;
+  }
+}
+
 /* snow.js draws the snow on a canvas; hide the CSS layers when it is running */
 html.canvas-snow body.winter::before,
 html.canvas-snow body.winter::after,
@@ -624,6 +716,17 @@ html.canvas-snow::after {
 }
 
 /* Logo: ice-blue snow crystal; do not let the generic header icon rules restyle it */
+.wordmark {
+  position: relative;
+}
+
+/* Fire over the logo; the offset matches MARGIN in logo-fire.js */
+.logo-fire {
+  position: absolute;
+  inset: -20px auto auto -20px;
+  pointer-events: none;
+}
+
 .wordmark svg {
   color: #7dd3fc;
   flex: none;

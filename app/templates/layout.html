@@ -9,15 +9,17 @@
   <link rel="stylesheet" href="/static/css/desktop.css" media="(min-width: 640px) and (min-height: 640px)">
   <script src="/static/js/appearance.js" defer></script>
   <script src="/static/js/snow.js" defer></script>
+  <script src="/static/js/logo-fire.js" defer></script>
 </head>
 <body class="winter {% block page %}{% endblock %}">
+  <div class="night-lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><b></b><b></b><b></b><b></b></div>
   <header class="masthead">
     <a href="/" class="wordmark">
       <svg viewBox="0 0 64 64" width="38" height="38" aria-hidden="true"><g stroke="#7dd3fc" stroke-width="3.6" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M32 7 53.6 19.5V44.5L32 57 10.4 44.5V19.5Z"/><path d="M32 7V2M53.6 19.5 58 17M53.6 44.5 58 47M32 57V62M10.4 44.5 6 47M10.4 19.5 6 17"/></g><path d="M21 16H34.5C41.5 16 45.5 19.5 45.5 24.8C45.5 27.9 44 30.3 41.4 31.6C45 32.9 47.2 35.8 47.2 39.6C47.2 44.8 42.8 48 36 48H21ZM28 22.2V28.8H33.6C36.3 28.8 38 27.5 38 25.5C38 23.5 36.3 22.2 33.6 22.2ZM28 34.6V41.8H34.8C37.8 41.8 39.6 40.4 39.6 38.2C39.6 36 37.8 34.6 34.8 34.6Z" fill="#7dd3fc" fill-rule="evenodd" transform="translate(32 32) scale(.82) translate(-33.5 -32)"/></svg>
       SuperBQA
     </a>
     <nav aria-label="Navigation">
-      <button id="snow-toggle" type="button" aria-label="Pause snowfall" title="Pause snowfall" hidden>
+      <button id="snow-toggle" type="button" aria-label="Pause animations" title="Pause animations" hidden>
         <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true">
           <path d="M12 2v20M3.34 7l17.32 10M3.34 17 20.66 7M9 4l3 3 3-3M9 20l3-3 3 3M3.7 10.6 7.8 9.5 6.7 5.4m10.6 13.2-1.1-4.1 4.1-1.1M3.7 13.4l4.1 1.1-1.1 4.1M17.3 5.4l-1.1 4.1 4.1 1.1"/>
           <path class="off-mark" d="M3 3l18 18"/>

@@ -5,7 +5,7 @@
 
   function updateSnow(paused) {
     document.documentElement.classList.toggle("snow-paused", paused);
-    snow.title = paused ? "Resume snowfall" : "Pause snowfall";
+    snow.title = paused ? "Resume animations" : "Pause animations";
     snow.setAttribute("aria-label", snow.title);
     snow.classList.toggle("is-off", paused);
     snow.hidden = motion.matches;
