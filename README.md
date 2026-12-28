@@ -1,6 +1,6 @@
 # Websec hybrid captcha group 5
 
-**Project report** · [English (PDF)](docs/report.pdf) · [Tiếng Việt (PDF)](docs/report_vi.pdf)
+**Project report** · [EN (PDF)](docs/report.pdf) · [VI (PDF)](docs/report_vi.pdf)
 
 <p align="center">
   <img src="docs/screenshots/demo.gif" width="800" alt="Hybrid CAPTCHA demo showing a missed placement, a successful retry, and sign-in">
