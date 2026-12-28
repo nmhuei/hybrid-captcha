@@ -1,6 +1,6 @@
 # Websec hybrid captcha group 5
 
-[Read the project report (PDF)](docs/report.pdf)
+**Project report** · [English (PDF)](docs/report.pdf) · [Tiếng Việt (PDF)](docs/report_vi.pdf)
 
 <p align="center">
   <img src="docs/screenshots/login.png" width="640" alt="Hybrid CAPTCHA sign-in page with the verification checkbox">
