@@ -1,0 +1,97 @@
+/* Computers and tablets: compact card with layered artwork. Phones keep the base look (see layout.html). */
+body > canvas {
+  mask-image: linear-gradient(transparent 56px, #000 150px);
+}
+
+.index-page,
+.not-found-page {
+  --card-art: url("/static/img/card-forest.svg") center bottom -1px / auto 64px no-repeat;
+}
+
+.winter.index-page .card:has(.form-result) {
+  padding-bottom: 76px;
+}
+
+.winter.not-found-page .card {
+  padding-bottom: 92px;
+}
+
+.unauthorized-page {
+  --card-art: url("/static/img/card-mountains.svg") center bottom -1px / auto 112px no-repeat;
+}
+
+.unauthorized-page .card {
+  padding-bottom: 130px;
+}
+
+.welcome-page {
+  --card-art: url("/static/img/card-mountains.svg") center bottom -1px / auto 100px no-repeat;
+}
+
+.welcome-page .welcome-card {
+  padding-bottom: 116px;
+}
+
+.admin-page {
+  --card-art: url("/static/img/card-cabin.svg") center bottom -1px / auto 104px no-repeat;
+}
+
+.winter.admin-page :is(.card, .admin-panel):has(.form-result) {
+  padding-bottom: 116px;
+}
+
+.winter.index-page .hc-dialog:has(.hc-stage:not([hidden])) {
+  padding-bottom: 60px;
+  background: url("/static/img/card-forest.svg") left 30% bottom -1px / auto 52px no-repeat, #f1eaee;
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
+.winter :is(.card, .welcome-card, .admin-panel) {
+  animation: card-in .45s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .winter :is(.card, .welcome-card, .admin-panel) {
+    animation: none;
+  }
+}
+
+/* Compact sign-in card, so the lit cabins stay visible under it */
+.winter .main-container {
+  justify-content: flex-start;
+  align-content: start;
+  padding-top: 0;
+  padding-bottom: clamp(12px, 100vh - 676px, 110px);
+}
+
+.index-page .card h1::before {
+  display: inline-block;
+  vertical-align: middle;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  margin: 0 12px 0 0;
+  background-size: 23px;
+}
+
+.index-page .card {
+  padding-top: 26px;
+}
+
+.winter:not(.index-page) .main-container {
+  justify-content: center;
+  align-content: center;
+}
+
+@media (min-height: 1000px) {
+  .winter.index-page .main-container {
+    justify-content: center;
+    align-content: center;
+  }
+}

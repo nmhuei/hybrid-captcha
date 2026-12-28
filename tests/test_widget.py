@@ -152,7 +152,7 @@ def test_retry_slider_timeout_rate_limit_and_form_submit(widget):
         "() => document.querySelector('.captcha-widget')?.getAttribute('data-state') === 'verified'",
         timeout=10_000,
     )
-    assert widget.page.locator(".hc-modal").is_hidden()
+    widget.page.locator(".hc-modal").wait_for(state="hidden")  # closes after a short success effect
     assert widget.page.locator(".hc-stage").is_hidden()
     assert widget.page.locator(".hc-slider-track").is_hidden()
     assert widget.page.locator(".hc-check-badge").is_visible()
@@ -305,3 +305,32 @@ def test_accessibility_keyboard_focus_labels_and_touch_r10(widget):
         "() => document.querySelector('.captcha-widget')?.getAttribute('data-state') === 'verified'",
         timeout=10_000,
     )
+
+
+def _wait_state(widget, state: str) -> None:
+    widget.page.wait_for_function(
+        "s => document.querySelector('.captcha-widget')?.getAttribute('data-state') === s", arg=state, timeout=10_000
+    )
+
+
+def test_solved_puzzle_survives_early_close_and_new_puzzle_stays_open(widget):
+    widget.goto_home()
+    cid = widget.click_start()
+    widget.wait_for_pow_ready()
+    widget.drag_canvas_to(widget.target_x(cid))
+    _wait_state(widget, "verified")
+    widget.page.keyboard.press("Escape")
+    assert widget.page.locator(".hc-modal").is_hidden()
+    assert widget.page.evaluate("() => window.HybridCaptcha.getResponse()") != ""
+
+    widget.page.locator(".hc-btn-reset").click()
+    _wait_state(widget, "ready")
+    cid = widget.page.locator(".captcha-widget").get_attribute("data-challenge-id")
+    widget.wait_for_pow_ready()
+    widget.drag_canvas_to(widget.target_x(cid))
+    _wait_state(widget, "verified")
+    # A new puzzle asked for during the success effect is not closed by the old timer.
+    widget.page.evaluate("() => document.querySelector('.hc-btn-reset').click()")
+    _wait_state(widget, "ready")
+    widget.page.wait_for_timeout(900)
+    assert widget.page.locator(".hc-modal").is_visible()

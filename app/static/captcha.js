@@ -4,6 +4,7 @@
 
 (function (global) {
   var DEFAULT_WIDTH = 360;
+  var START_X = 8; // the piece starts a little inside the picture
   var DEFAULT_HEIGHT = 200;
   var WORKER_URL = "/static/js/pow-worker.js";
   var instances = new WeakMap();
@@ -117,14 +118,44 @@
     el.modal.hidden = false;
   }
 
+  // Restart a short CSS animation on the picture.
+  function playEffect(state, name) {
+    var stage = state.elements.stage;
+    stage.classList.remove("is-right", "is-wrong");
+    void stage.offsetWidth;
+    if (name) stage.classList.add(name);
+  }
+
   function closeModal(state) {
+    clearTimeout(state.closeTimer);
     if (!state.elements) return;
     var el = state.elements;
+    playEffect(state, "");
     el.modal.hidden = true;
     el.closeBtn.hidden = true;
     if (el.header.parentNode !== el.box) {
       el.box.insertBefore(el.header, el.modal);
     }
+  }
+
+  // Close the solved puzzle and show the "Verified" row.
+  function finishVerified(state) {
+    if (state.stateName !== "verified") return;
+    closeModal(state);
+    var el = state.elements;
+    el.startBtn.hidden = true;
+    el.stage.hidden = true;
+    el.track.hidden = true;
+    el.header.hidden = false;
+    el.resetBtn.hidden = false;
+    el.resetBtn.disabled = false;
+    el.resetBtn.focus({ preventScroll: true });
+  }
+
+  // Closing the window early must not throw away a solved puzzle.
+  function dismiss(state) {
+    if (state.stateName === "verified") finishVerified(state);
+    else cancelToIdle(state);
   }
 
   function cancelToIdle(state, keepFocus) {
@@ -199,8 +230,8 @@
 
   function syncSliderThumb(state) {
     if (!state.elements || !state.challenge) return;
-    var maxX = Math.max(1, state.challenge.width - state.pieceWidth);
-    var ratio = clamp(state.pieceX / maxX, 0, 1);
+    var maxX = Math.max(START_X + 1, state.challenge.width - state.pieceWidth);
+    var ratio = clamp((state.pieceX - START_X) / (maxX - START_X), 0, 1);
     var track = state.elements.track;
     var thumb = state.elements.thumb;
     var trackW = track.clientWidth || 300;
@@ -342,19 +373,14 @@
           drawCanvas(state);
         }
         state.container.setAttribute("data-piece-x", String(state.pieceX));
-        closeModal(state);
-        if (state.elements) {
-          state.elements.startBtn.hidden = true;
-          state.elements.stage.hidden = true;
-          state.elements.track.hidden = true;
-          state.elements.header.hidden = false;
-          state.elements.resetBtn.hidden = false;
-          state.elements.resetBtn.disabled = false;
-        }
         setStateName(state, "verified");
         setInteractiveLocked(state, true);
         setStatus(state, "Verified", "success");
-        state.elements.resetBtn.focus({ preventScroll: true });
+        // Let the piece light up in place before the window closes.
+        playEffect(state, "is-right");
+        state.closeTimer = setTimeout(function () {
+          finishVerified(state);
+        }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 650);
         // "Verified" must not stay on screen once the server no longer accepts the token.
         stopTokenTimer(state);
         if (body.expires_in > 0) {
@@ -375,6 +401,7 @@
           setStateName(state, "ready");
           setInteractiveLocked(state, false);
           setStatus(state, "Try again.", "error");
+          playEffect(state, "is-wrong");
           return;
         }
 
@@ -467,6 +494,8 @@
     stopTokenTimer(state);
     state.canResubmit = false;
     state.isDragging = false;
+    clearTimeout(state.closeTimer);
+    if (state.elements) playEffect(state, "");
     stopCooldownTimer(state);
 
     state.generation += 1;
@@ -542,7 +571,7 @@
       state.bgImg = imgs[0];
       state.pieceImg = imgs[1];
       state.pieceWidth = imgs[1].width || 64;
-      state.pieceX = 0;
+      state.pieceX = START_X;
       state.container.setAttribute("data-challenge-id", body.challenge_id);
 
       openModal(state);
@@ -678,7 +707,7 @@
     thumb.textContent = "\u203a";
     thumb.setAttribute("role", "slider");
     thumb.setAttribute("aria-label", "Puzzle slider position");
-    thumb.setAttribute("aria-valuemin", "0");
+    thumb.setAttribute("aria-valuemin", String(START_X));
     thumb.setAttribute("aria-valuemax", String(DEFAULT_WIDTH));
     thumb.setAttribute("aria-valuenow", "0");
 
@@ -736,7 +765,7 @@
           1,
           (state.elements.track.clientWidth || DEFAULT_WIDTH) - (state.elements.thumb.offsetWidth || 34) - 4
         );
-        state._dragLogicalSpan = Math.max(1, state.challenge.width - state.pieceWidth);
+        state._dragLogicalSpan = Math.max(1, state.challenge.width - state.pieceWidth - START_X);
       } else {
         state._dragWidth = state.elements.canvas.getBoundingClientRect().width || DEFAULT_WIDTH;
         state._dragLogicalSpan = state.challenge.width;
@@ -747,8 +776,8 @@
       if (!state.isDragging || state.stateName !== "ready" || !state.challenge) return;
       var deltaPx = clientX - state.dragOriginClientX;
       var deltaLogical = toImageX(deltaPx, state._dragWidth, state._dragLogicalSpan);
-      var maxX = Math.max(0, state.challenge.width - state.pieceWidth);
-      state.pieceX = clamp(state.dragOriginPieceX + deltaLogical, 0, maxX);
+      var maxX = Math.max(START_X, state.challenge.width - state.pieceWidth);
+      state.pieceX = clamp(state.dragOriginPieceX + deltaLogical, START_X, maxX);
       drawCanvas(state);
     }
 
@@ -779,12 +808,12 @@
     });
 
     bind(closeBtn, "click", function () {
-      cancelToIdle(state);
+      dismiss(state);
     });
 
     bind(modal, "click", function (ev) {
       if (ev.target === modal) {
-        cancelToIdle(state);
+        dismiss(state);
       }
     });
 
@@ -801,7 +830,7 @@
         }
       } else if (ev.key === "Escape") {
         ev.preventDefault();
-        cancelToIdle(state);
+        dismiss(state);
       }
     });
 
@@ -834,21 +863,21 @@
 
     bind(thumb, "keydown", function (ev) {
       if (state.stateName !== "ready" || !state.challenge) return;
-      var maxX = Math.max(0, state.challenge.width - state.pieceWidth);
+      var maxX = Math.max(START_X, state.challenge.width - state.pieceWidth);
       var step = ev.shiftKey ? 10 : 1;
       if (ev.key === "ArrowRight") {
         ev.preventDefault();
         if (state.dragStartedAtMs === null) state.dragStartedAtMs = performance.now();
-        state.pieceX = clamp(state.pieceX + step, 0, maxX);
+        state.pieceX = clamp(state.pieceX + step, START_X, maxX);
         drawCanvas(state);
       } else if (ev.key === "ArrowLeft") {
         ev.preventDefault();
         if (state.dragStartedAtMs === null) state.dragStartedAtMs = performance.now();
-        state.pieceX = clamp(state.pieceX - step, 0, maxX);
+        state.pieceX = clamp(state.pieceX - step, START_X, maxX);
         drawCanvas(state);
       } else if (ev.key === "Enter" || ev.key === " ") {
         ev.preventDefault();
-        if (state.pieceX === 0) return;
+        if (state.pieceX === START_X) return;
         state.dragEndedAtMs = performance.now();
         submitVerification(state, state.generation);
       }

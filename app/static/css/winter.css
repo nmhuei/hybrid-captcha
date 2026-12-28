@@ -836,3 +836,44 @@ html.canvas-snow::after {
 .not-found-page .card h1::before {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8.500 9a3.500 3.500 0 1 1 5.300 3c-1.200.7-1.800 1.300-1.800 2.600M12 18.200v.1'/%3E%3C/svg%3E");
 }
+
+/* Puzzle feedback: the picture lights up when solved and shakes when wrong */
+@keyframes puzzle-right {
+  0% {
+    box-shadow: 0 0 0 0 #16a34a00;
+  }
+  35% {
+    box-shadow: 0 0 0 4px #16a34a, 0 0 22px 6px #16a34a80;
+    filter: brightness(1.18);
+  }
+  100% {
+    box-shadow: 0 0 0 3px #16a34a;
+  }
+}
+
+@keyframes puzzle-wrong {
+  20%, 60% {
+    translate: -6px 0;
+  }
+  40%, 80% {
+    translate: 6px 0;
+  }
+}
+
+.hc-stage.is-right {
+  animation: puzzle-right .65s ease-out both;
+}
+
+.hc-stage.is-wrong {
+  animation: puzzle-wrong .36s ease-in-out;
+}
+
+.hc-dialog:has(.is-right) {
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hc-stage:is(.is-right, .is-wrong) {
+    animation: none;
+  }
+}

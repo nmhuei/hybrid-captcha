@@ -99,7 +99,8 @@ def offline_run(settings, clock, _chromium_browser) -> OfflineRunResult:
         assert box is not None and box["width"] > 0
         start_x = box["x"] + 20.0
         start_y = box["y"] + box["height"] / 2.0
-        delta_px = (target_x * box["width"]) / 360.0
+        piece_x = float(page.locator(".captcha-widget").get_attribute("data-piece-x") or 0.0)
+        delta_px = ((target_x - piece_x) * box["width"]) / 360.0
         page.mouse.move(start_x, start_y)
         page.mouse.down()
         page.mouse.move(start_x + delta_px, start_y, steps=8)
