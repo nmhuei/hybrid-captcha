@@ -3,7 +3,7 @@
 **Project report** · [English (PDF)](docs/report.pdf) · [Tiếng Việt (PDF)](docs/report_vi.pdf)
 
 <p align="center">
-  <img src="docs/screenshots/login.png" width="640" alt="Hybrid CAPTCHA sign-in page with the verification checkbox">
+  <img src="docs/screenshots/demo.gif" width="800" alt="Hybrid CAPTCHA demo showing a missed placement, a successful retry, and sign-in">
 </p>
 
 <details>
