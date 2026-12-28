@@ -8,12 +8,58 @@ body > canvas {
   --card-art: url("/static/img/card-forest.svg") center bottom -1px / auto 64px no-repeat;
 }
 
+/* Messages float at the top of the window, so the card needs no spare row and never changes size */
+.winter .form-result {
+  position: fixed;
+  z-index: 900;
+  display: flex;
+  gap: 9px;
+  top: 22px;
+  left: 50%;
+  width: max-content;
+  max-width: min(420px, 100vw - 420px);
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 18px;
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgb(10 5 20 / 45%);
+  translate: -50% 0;
+}
+
+.winter .form-result.is-visible {
+  animation: message-in .25s ease-out;
+}
+
+.winter .form-result::before {
+  content: "";
+  flex: none;
+  width: 18px;
+  height: 18px;
+  background: currentcolor;
+  mask: var(--mark) center / contain no-repeat;
+}
+
+.form-result.is-success {
+  --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9.500'/%3E%3Cpath d='m7.500 12.300 3 3 6-6.300'/%3E%3C/svg%3E");
+}
+
+.form-result.is-error {
+  --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9.500'/%3E%3Cpath d='M12 7v6M12 16.500v.1'/%3E%3C/svg%3E");
+}
+
+@keyframes message-in {
+  from {
+    opacity: 0;
+    translate: -50% -12px;
+  }
+}
+
 .winter.index-page .card:has(.form-result) {
-  padding-bottom: 76px;
+  padding-bottom: 84px;
 }
 
 .winter.not-found-page .card {
-  padding-bottom: 92px;
+  padding-bottom: 84px;
 }
 
 .unauthorized-page {
@@ -32,12 +78,17 @@ body > canvas {
   padding-bottom: 116px;
 }
 
+.winter .welcome-banner {
+  height: 200px;
+  object-fit: cover;
+}
+
 .admin-page {
   --card-art: url("/static/img/card-cabin.svg") center bottom -1px / auto 104px no-repeat;
 }
 
 .winter.admin-page :is(.card, .admin-panel):has(.form-result) {
-  padding-bottom: 116px;
+  padding-bottom: 124px;
 }
 
 .winter.index-page .hc-dialog:has(.hc-stage:not([hidden])) {
@@ -48,26 +99,28 @@ body > canvas {
 @keyframes card-in {
   from {
     opacity: 0;
-    translate: 0 10px;
+    top: 10px;
   }
 }
 
 .winter :is(.card, .welcome-card, .admin-panel) {
+  position: relative; /* moved with top: translate would drag the floating message along */
   animation: card-in .45s ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .winter :is(.card, .welcome-card, .admin-panel) {
+  .winter :is(.card, .welcome-card, .admin-panel),
+  .winter .form-result.is-visible {
     animation: none;
   }
 }
 
 /* Compact sign-in card, so the lit cabins stay visible under it */
 .winter .main-container {
-  justify-content: flex-start;
-  align-content: start;
+  justify-content: center;
+  align-content: center;
   padding-top: 0;
-  padding-bottom: clamp(12px, 100vh - 676px, 110px);
+  padding-bottom: clamp(12px, 100vh - 646px, 110px);
 }
 
 .index-page .card h1::before {
@@ -81,17 +134,5 @@ body > canvas {
 }
 
 .index-page .card {
-  padding-top: 26px;
-}
-
-.winter:not(.index-page) .main-container {
-  justify-content: center;
-  align-content: center;
-}
-
-@media (min-height: 1000px) {
-  .winter.index-page .main-container {
-    justify-content: center;
-    align-content: center;
-  }
+  padding-top: 34px;
 }

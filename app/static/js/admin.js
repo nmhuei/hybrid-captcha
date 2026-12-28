@@ -33,13 +33,7 @@
   }
 
   function showMessage(el, ok, msg) {
-    if (!msg) {
-      el.textContent = "";
-      el.className = "form-result";
-      return;
-    }
-    el.textContent = msg;
-    el.className = "form-result is-visible " + (ok ? "is-success" : "is-error");
+    window.hybridCaptchaNotice.show(el, ok, msg);
   }
 
   function stopLockoutTimer() {
@@ -81,7 +75,9 @@
         showMessage(loginResult, true, "");
         return;
       }
-      showMessage(loginResult, false, "Too many failed PIN attempts. Try again in " + (remaining >= 60 ? Math.floor(remaining / 60) + ":" + String(remaining % 60).padStart(2, "0") : remaining + "s") + ".");
+      var text = "Too many failed PIN attempts. Try again in " + (remaining >= 60 ? Math.floor(remaining / 60) + ":" + String(remaining % 60).padStart(2, "0") : remaining + "s") + ".";
+      if (loginResult.classList.contains("is-error")) loginResult.textContent = text;
+      else showMessage(loginResult, false, text);
       remaining -= 1;
     }
 
@@ -165,7 +161,9 @@
       }
 
       if (res.ok && body.ok === true) {
-        if (!(await loadConfig()) && dashboard.hidden) {
+        if (await loadConfig()) {
+          showMessage(configResult, true, "Signed in as administrator.");
+        } else if (dashboard.hidden) {
           showLoginGate("Your browser did not keep the sign-in. Please allow cookies and try again.");
         }
         return;
@@ -220,7 +218,7 @@
 
       if (res.ok) {
         var saved = body.preset || checked.value;
-        showMessage(configResult, true, "Active mode saved: " + saved);
+        showMessage(configResult, true, "Difficulty saved: " + saved);
       } else {
         showMessage(configResult, false, window.hybridCaptchaMessage(body.reason, "Failed to save mode (HTTP " + res.status + ")."));
       }
@@ -239,7 +237,7 @@
       });
       await drainResponse(res);
     } catch (_err) {}
-    showLoginGate("Signed out.", true);
+    showLoginGate("Signed out successfully.", true);
   });
 
   document.addEventListener("DOMContentLoaded", function () {

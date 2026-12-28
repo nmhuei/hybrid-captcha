@@ -47,6 +47,7 @@
 {% block scripts %}
   <script src="/static/js/client-config.js"></script>
   <script src="/static/js/api.js"></script>
+  <script src="/static/js/notice.js"></script>
   <script src="/static/captcha.js"></script>
   <script>
     (function () {
@@ -56,15 +57,14 @@
       var widgetEl = document.getElementById("hybrid-captcha-widget");
 
       function showResult(ok, message) {
-        resultBox.textContent = message;
-        resultBox.className = "form-result is-visible " + (ok ? "is-success" : "is-error");
+        window.hybridCaptchaNotice.show(resultBox, ok, message);
       }
 
       // An old error no longer applies once the form is edited or the puzzle is opened.
       function clearResult() {
-        resultBox.textContent = "";
-        resultBox.className = "form-result";
+        showResult(true, "");
       }
+      window.hybridCaptchaNotice.showArrival(resultBox);
       form.addEventListener("input", clearResult);
       widgetEl.addEventListener("click", clearResult);
 
@@ -102,7 +102,7 @@
           } catch (_err) {}
 
           if (res.ok && body.ok === true) {
-            showResult(true, "Signed in.");
+            window.hybridCaptchaNotice.leaveFor("/welcome", true, "Signed in successfully.");
             window.location.assign("/welcome");
           } else {
             showResult(false, window.hybridCaptchaMessage(body.reason, "Unable to sign in (HTTP " + res.status + ")."));

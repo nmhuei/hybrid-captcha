@@ -334,3 +334,31 @@ def test_solved_puzzle_survives_early_close_and_new_puzzle_stays_open(widget):
     _wait_state(widget, "ready")
     widget.page.wait_for_timeout(900)
     assert widget.page.locator(".hc-modal").is_visible()
+
+
+def test_sign_in_and_sign_out_show_a_floating_message(widget):
+    page = widget.page
+    page.set_viewport_size({"width": 1280, "height": 800})
+    widget.goto_home()
+    page.locator("#username").fill("alice")
+    page.locator("#password").fill("secret")
+    cid = widget.click_start()
+    widget.wait_for_pow_ready()
+    widget.drag_canvas_to(widget.target_x(cid))
+    _wait_state(widget, "verified")
+    page.locator(".hc-modal").wait_for(state="hidden")
+
+    def message_is_above_the_card(selector: str, card: str, text: str) -> None:
+        box = page.locator(selector + ".is-visible")
+        box.wait_for()
+        assert box.inner_text() == text
+        # Measured at once: the card is still sliding in and must not drag the message along.
+        message, panel = box.bounding_box(), page.locator(card).bounding_box()
+        assert message["y"] + message["height"] <= panel["y"]
+
+    page.locator("#login-submit-btn").click()
+    page.wait_for_url("**/welcome")
+    message_is_above_the_card("#welcome-result", ".welcome-card", "Signed in successfully.")
+    page.locator("#welcome-result").wait_for(state="hidden", timeout=6_000)
+    page.locator("#logout-btn").click()
+    message_is_above_the_card("#login-result", ".card", "Signed out successfully.")

@@ -18,12 +18,14 @@
         <button type="button" id="logout-btn" class="welcome-logout-btn">Log out</button>
       </div>
     </section>
+    <div id="welcome-result" class="form-result" role="status" aria-live="polite"></div>
   </main>
 {% endblock %}
 
 {% block scripts %}
   <script src="/static/js/client-config.js"></script>
   <script src="/static/js/api.js"></script>
+  <script src="/static/js/notice.js"></script>
   <script>
     (function () {
       function apiUrl(path) {
@@ -42,6 +44,7 @@
 
       var userEl = document.getElementById("welcome-user");
       var logoutBtn = document.getElementById("logout-btn");
+      window.hybridCaptchaNotice.showArrival(document.getElementById("welcome-result"));
 
       (async function verifySession() {
         try {
@@ -50,6 +53,7 @@
           });
           if (!res.ok) {
             await drainResponse(res);
+            window.hybridCaptchaNotice.leaveFor("/", false, "Your session has ended. Please sign in again.");
             window.location.replace("/");
             return;
           }
@@ -66,13 +70,21 @@
       if (logoutBtn) {
         logoutBtn.addEventListener("click", async function () {
           logoutBtn.disabled = true;
+          var signedOut = false;
           try {
             var res = await fetch(apiUrl("/logout"), {
               method: "POST",
               credentials: "include"
             });
+            signedOut = res.ok;
             await drainResponse(res);
           } catch (_err) {}
+          if (!signedOut) {
+            window.hybridCaptchaNotice.show(document.getElementById("welcome-result"), false, "Unable to sign out. Please try again.");
+            logoutBtn.disabled = false;
+            return;
+          }
+          window.hybridCaptchaNotice.leaveFor("/", true, "Signed out successfully.");
           window.location.assign("/");
         });
       }

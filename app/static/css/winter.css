@@ -790,6 +790,11 @@ html.canvas-snow::after {
   padding-bottom: 104px;
 }
 
+/* The badge already says it where there is no room for a floating message */
+.welcome-page .form-result {
+  display: none;
+}
+
 /* Long names never push "Log out" off the screen */
 .welcome-user {
   display: -webkit-box;
