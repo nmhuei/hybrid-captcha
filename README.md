@@ -21,17 +21,31 @@
 
 ## Installation
 
+Requires Python 3.12.
+
 ```bash
+git clone https://github.com/nmhuei/hybrid-captcha
+cd hybrid-captcha
 python3.12 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 cp -n .env.example .env
 ```
 
+Set these values in `.env`:
+
+```bash
+ADMIN_PIN=your-pin
+SESSION_SECRET=a-long-random-string
+ADMIN_SESSION_SECRET=another-long-random-string
+```
+
+On Windows, use `py -3.12 -m venv .venv`, `.venv\Scripts\python`, and `copy` instead.
+
 ## Running the demo
 
 ```bash
 # Terminal 1: API server
-.venv/bin/python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+.venv/bin/python server.py
 
 # Terminal 2: web client
 .venv/bin/python client.py
